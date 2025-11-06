@@ -1,0 +1,2966 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>GarageGoods — Seller Onboarding (v41 delivery side note + item insights)</title>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&amp;display=swap" rel="stylesheet"/>
+<!-- Leaflet -->
+<link crossorigin="" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
+<script crossorigin="" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+    :root{
+      --brand:#3DA35D;
+      --brand-200:#E8FCCF;
+      --white:#ffffff;
+      --ink:#0f2f1f;
+      --muted:#6b8a76;
+      --radius:18px;
+      --card-shadow: 0 18px 50px rgba(61,163,93,.20);
+      --subtle-shadow: 0 8px 20px rgba(0,0,0,.08);
+    }
+    *{box-sizing:border-box}
+    body{ margin:0; background: radial-gradient(1200px 720px at 78% 18%, var(--brand-200), var(--white) 60%) no-repeat, linear-gradient(180deg, var(--white), var(--brand-200) 85%); color:var(--ink); font:16px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    header{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; background:#fff; border-bottom:2px solid var(--brand-200)}
+    .logo{display:flex; align-items:center; gap:.6rem; text-decoration:none; color:#0d3b23}
+    .logo-mark{width:36px; height:36px; border-radius:12px; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:900}
+    .flow{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+    .step-pill{display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px; border:2px solid var(--brand-200); background:#fff; font-weight:700}
+    .step-pill.active{background:var(--brand); color:#fff; border-color:var(--brand)}
+    .step-dot{width:22px; height:22px; border-radius:50%; background:var(--brand-200); display:grid; place-items:center; font-size:.9rem; font-weight:800; color:#0d3b23}
+    main{padding:18px; display:grid; place-items:center}
+    .card{width:min(1200px,95vw); background:#fff; border:1.5px solid var(--brand-200); border-radius:var(--radius); box-shadow:var(--card-shadow); overflow:hidden}
+    .card-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; background:linear-gradient(135deg, var(--brand-200), #f8fff2)}
+    .title{font-family:'Caveat', cursive; color:var(--brand); font-size:2.1rem; margin:0}
+    .body{padding:16px}
+    .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    @media (max-width: 840px){ .grid-2{grid-template-columns:1fr} }
+    label{font-weight:800; color:#13422a; margin:.2rem 0 .25rem; display:block}
+    input[type="text"],input[type="email"],input[type="password"],input[type="tel"],textarea,select{width:100%; padding:12px 13px; border-radius:14px; border:2px solid var(--brand-200); background:#fff; font-size:1rem}
+    textarea{min-height:96px; resize:vertical}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .actions{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:14px 16px; border-top:2px solid var(--brand-200); background:#fff}
+    .btn{appearance:none; border:none; cursor:pointer; padding:12px 16px; border-radius:12px; font-weight:900}
+    .btn.primary{background:var(--brand); color:#fff}
+    .btn.ghost{background:#fff; color:#0f3b23; border:2px solid var(--brand)}
+
+    .upload{display:grid; grid-template-columns: 160px 1fr; gap:12px; align-items:center; border:2px dashed var(--brand-200); padding:12px; border-radius:16px; background:#fcfffa}
+    .logo-preview{width:140px; height:140px; border-radius:14px; border:2px solid var(--brand-200); background:#fff; display:grid; place-items:center; overflow:hidden}
+    .logo-preview img{max-width:100%; max-height:100%; display:block}
+
+    .map-and-list{display:grid; grid-template-columns: 1.9fr 1.1fr; gap:12px; align-items:start}
+    @media (max-width: 980px){ .map-and-list{grid-template-columns:1fr} }
+    #map{width:100%; height:460px; border-radius:16px; border:2px solid var(--brand-200); position:relative}
+    .legend{position:absolute; z-index:400; right:8px; bottom:8px; background:#fff; border:2px solid var(--brand-200); padding:8px 10px; border-radius:10px; font-size:.9rem}
+    .dot{width:14px; height:14px; border-radius:50%}
+    .dot.me{background:#1e88e5}
+    .dot.seller{background:#3DA35D}
+    .side-list{border:2px solid var(--brand-200); border-radius:16px; padding:12px; background:#fff; max-height:460px; overflow:auto; box-shadow:var(--subtle-shadow)}
+    .seller-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px; border-radius:12px}
+    .seller-left{display:flex; align-items:center; gap:10px}
+    .seller-avatar{width:28px; height:28px; border-radius:50%; border:2px solid #fff; overflow:hidden; box-shadow:0 0 0 2px rgba(61,163,93,.15)}
+    .seller-avatar img{width:100%; height:100%; object-fit:cover; display:block}
+
+    .pin-avatar{border-radius:50%; border:2px solid #fff; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,.18), 0 0 0 2px rgba(61,163,93,.15)}
+    .pin-avatar img{width:100%; height:100%; object-fit:cover; display:block}
+    .me-pin{border-radius:50%; background:#1e88e5; border:2px solid #fff; box-shadow:0 0 0 2px rgba(30,136,229,.18)}
+
+    /* helper notes */
+    .note-side{font-size:.9rem;color:#2f5c3f;opacity:.9;display:inline-block;margin-left:12px;max-width:320px;vertical-align:middle}
+    .note-inline{font-size:.9rem; color:#2f5c3f; margin-left:8px; opacity:.9}
+
+    /* AI analytics — refined */
+    .ai-card{margin-top:12px; border:0; border-radius:18px; background:linear-gradient(180deg, #ffffff 0%, #f8fff2 40%, #E8FCCF 100%); padding:14px; box-shadow:var(--card-shadow)}
+    .ai-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px}
+    .ai-title{font-weight:900; color:#0f3b23; font-size:1.1rem}
+    .explainer{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px}
+    .exp-chip{display:inline-flex; gap:6px; align-items:center; padding:4px 8px; border-radius:999px; border:1px dashed var(--brand-200); background:transparent; font-weight:700; font-size:.9rem; color:#2f5c3f; opacity:.85}
+    .ai-headline{margin:6px 0 10px 0; padding:10px; border-radius:12px; background:#fff; border:2px solid var(--brand-200); font-weight:900}
+
+    .ai-grid{display:grid; grid-template-columns:1.7fr 1fr; gap:12px}
+    @media (max-width: 980px){ .ai-grid{grid-template-columns:1fr} }
+
+    .rec-grid{display:grid; grid-template-columns: repeat(3, 1fr); gap:12px}
+    @media (max-width: 980px){ .rec-grid{grid-template-columns:1fr} }
+    .rec-card{background:linear-gradient(180deg, #fff, #fafff4); border:1.5px solid var(--brand-200); border-radius:16px; padding:12px; position:relative; overflow:hidden; box-shadow:var(--subtle-shadow)}
+    .rec-badge{position:absolute; top:8px; left:-8px; transform:rotate(-7deg); background:#3DA35D; color:#fff; font-weight:900; padding:4px 10px; border-radius:10px}
+    .rec-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+    .rec-left{flex:1}
+    .donut{width:78px; height:78px}
+    .donut text{font-weight:900; fill:#0f3b23; font-size:14px}
+    .donut .bg{stroke:#E8FCCF}
+    .donut .fg{stroke:var(--brand)}
+
+    .meter{height:12px; background:#f1fde4; border:1px solid var(--brand-200); border-radius:999px; overflow:hidden; position:relative}
+    .meter span{display:block; height:100%; width:0%; background:linear-gradient(90deg, #3DA35D, #51c978)}
+    .meter-labels{display:flex; justify-content:space-between; font-size:.8rem; color:#2f5c3f; margin-top:4px; font-weight:800}
+    .mini{display:flex; gap:8px; align-items:center; margin-top:8px}
+    .mini label{margin:0; font-weight:900; min-width:110px}
+
+    /* tooltips */
+    .tooltip {position:relative; display:inline-block; cursor:help;}
+    .tooltip .tooltiptext {
+      visibility:hidden; width:220px; background:#2f5c3f; color:#fff; text-align:left; border-radius:8px; padding:6px;
+      position:absolute; z-index:1; bottom:125%; left:50%; margin-left:-110px; opacity:0; transition:opacity 0.3s; font-size:0.8rem;
+    }
+    .tooltip:hover .tooltiptext {visibility:visible; opacity:1;}
+  
+/* Center Step 4 card */
+#step-4.card{width:min(980px,95vw);margin:0 auto;}
+#step-4.card .body{padding-left:16px;padding-right:16px;}
+
+/* === GG Step 4: Objections (injected) === */
+#step-4 .objections{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:10px; margin-top:6px;
+}
+#step-4 .objections .obj{
+  border:1px solid #e5e7eb; border-radius:12px; background:#fff; padding:10px;
+  transition:box-shadow .15s ease, border-color .15s ease; cursor:pointer;
+}
+#step-4 .objections .obj:hover{ box-shadow:0 4px 14px rgba(0,0,0,.05); border-color:#d1d5db; }
+#step-4 .objections .obj .title{ display:flex; align-items:center; gap:.5rem; }
+#step-4 .objections .obj .emoji{ width:28px; height:28px; display:grid; place-items:center; border-radius:999px; background:#f0fbfb; }
+#step-4 .objections .obj h4{ font-size:1rem; margin:0; }
+#step-4 .objections .obj .quick{ font-size:.86rem; color:#64748b; margin-top:4px; }
+#step-4 .objections .obj .expand{ display:none; margin-top:6px; }
+#step-4 .objections .obj.active .expand{ display:block; }
+
+</style>
+<style>
+/* gg-step3 bottom bar styles */
+#step-3 .gg-step3-bottom-bar{ display:flex; justify-content:flex-end; margin-top: .75rem; margin-bottom: .75rem; padding-right: 28px; }
+#step-3 .gg-step3-bottom-bar .btn{ min-width: 9rem; }
+/* gg-step3 red-line alignment */
+#step-3 .body{ padding-left: 28px; padding-right: 28px; }
+@media (max-width: 640px){
+  #step-3 .body{ padding-left: 16px; padding-right: 16px; }
+  #step-3 .gg-step3-bottom-bar{ padding-right: 16px; }
+}
+/* gg-step3 added-items alignment */
+#step-3 #gg-step3-added-list { padding-left: 28px; padding-right: 28px; margin-top: 1.5rem; }
+#step-3 #gg-step3-added-list h3.subhead { margin: 0 0 .75rem 0; }
+/* list visuals */
+.list-group { list-style:none; padding-left:0; margin:0; }
+.list-group.compact .list-group-item { padding:.65rem .9rem; }
+.list-group-item { display:grid; grid-template-columns: 1fr auto auto; gap:.75rem; align-items:center; border:1px solid #e5e7eb; border-radius:.65rem; margin-bottom:.5rem; background:#fff; box-shadow:0 1px 0 rgba(0,0,0,.02); }
+.list-group-item .name { font-weight:600; }
+.list-group-item .meta { font-size:.9rem; color:#6b7280; }
+.list-group-item .remove { cursor:pointer; border:none; background:transparent; font-size:1.05rem; line-height:1; padding:.25rem .5rem; }
+/* feature chips */
+.diet-chips{ display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
+.chip{ display:inline-flex; align-items:center; gap:.25rem; border:1px solid #e5e7eb; padding:.18rem .5rem; border-radius:999px; font-size:.8rem; background:#f9fafb; }
+.chip .sym{ font-size:.95rem; line-height:1; }
+.chip.margin{ border-color:#d1fae5; background:#ecfdf5; }
+.chip.warn{ border-color:#fee2e2; background:#fff7f7; }
+</style>
+<style>
+/* gg sample label button */
+.btn-link {
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  padding: .35rem .6rem;
+  border-radius: 999px;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.btn-link:hover { background: #f3f4f6; }
+.item-actions { display:flex; gap:.5rem; align-items:center; }
+</style>
+<style>
+/* gg hover label styles */
+.gg-mini-label h4{ font-size:13px; margin:0 0 6px 0; }
+.gg-mini-row{ margin:.2rem 0; }
+.gg-mini-muted{ color:#6b7280; }
+</style>
+<style>
+/* gg-label theme */
+.gg-label{ font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.gg-label .gg-card{ border:1px solid #e6ebf2; border-radius:14px; background:#ffffff; overflow:hidden; }
+.gg-label .gg-head{ display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:linear-gradient(180deg,#f6faf7, #eef7f0); border-bottom:1px solid #e6ebf2; }
+.gg-label .gg-head .gg-brand{ display:flex; align-items:center; gap:.5rem; font-weight:800; letter-spacing:.2px; }
+.gg-label .gg-head .gg-brand .gg-dot{ width:8px; height:8px; border-radius:999px; background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.15); }
+.gg-label .gg-head .gg-meta{ font-size:11px; color:#64748b; font-weight:600; }
+.gg-label .gg-body{ padding:14px; }
+.gg-label .gg-row{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.gg-label .gg-title{ font-size:15px; font-weight:800; color:#0f172a; }
+.gg-label .gg-price{ font-size:15px; font-weight:800; color:#065f46; }
+.gg-label .gg-sub{ font-size:12px; color:#475569; margin-top:2px; }
+.gg-label .gg-sep{ height:1px; background:linear-gradient(90deg,transparent,#e6ebf2,transparent); margin:10px 0; }
+.gg-label .gg-badges{ display:flex; gap:.35rem; flex-wrap:wrap; align-items:center; }
+.gg-label .gg-badge{ font-size:10.5px; padding:.22rem .5rem; border:1px solid #e6ebf2; background:#f8fafc; border-radius:999px; color:#0f172a; }
+.gg-label .gg-foot{ display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#fafafa; border-top:1px solid #e6ebf2; color:#64748b; font-size:11px; }
+.gg-label .gg-foot strong{ color:#0f172a; }
+</style>
+<style>
+/* Caveat font for shop + product name */
+.gg-caveat {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  color: #0f172a;
+}
+P00%;
+  color: #0f172a;
+}
+</style>
+<style>
+/* gg-ai theme */
+#gg-ai-prediction .gg-ai-card{ border:1px solid #e6ebf2; border-radius:16px; background:#ffffff; box-shadow:0 10px 30px rgba(2,6,23,.04); padding:16px; }
+#gg-ai-prediction .gg-ai-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+#gg-ai-prediction .gg-ai-stat{ border:1px solid #eef2f7; border-radius:12px; padding:12px; background:linear-gradient(180deg,#fafcff,#f7fafc); }
+#gg-ai-prediction .gg-ai-stat .k{ font-size:12px; color:#6b7280; }
+#gg-ai-prediction .gg-ai-stat .v{ font-size:20px; font-weight:800; line-height:1.1; margin-top:4px; }
+#gg-ai-prediction .gg-ai-hero{ border:1px dashed #d1d5db; border-radius:12px; padding:12px; background:#fcfdfd; display:flex; gap:12px; align-items:flex-start; }
+#gg-ai-prediction .gg-ai-hero .tag{ font-size:11px; border:1px solid #e6ebf2; background:#f8fafc; padding:.18rem .5rem; border-radius:999px; }
+#gg-ai-prediction .gg-ai-meter{ height:10px; border-radius:999px; background:#f1f5f9; overflow:hidden; }
+#gg-ai-prediction .gg-ai-meter > span{ display:block; height:100%; background:linear-gradient(90deg,#22c55e,#16a34a); width:0%; transition:width .3s ease; }
+#gg-ai-prediction .gg-ai-actions{ display:flex; gap:.5rem; align-items:center; margin-bottom:10px; }
+#gg-ai-prediction .btn-run{ border:1px solid #e5e7eb; background:#f9fafb; padding:.4rem .7rem; border-radius:999px; font-size:.9rem; cursor:pointer; }
+#gg-ai-prediction .btn-run:hover{ background:#f3f4f6; }
+@media (max-width:700px){
+  #gg-ai-prediction .gg-ai-grid{ grid-template-columns:1fr; }
+}
+</style>
+<style>
+/* HOA fuss buster styles */
+#step-4 .gg-card{ border:1px solid #e6ebf2; border-radius:14px; background:#ffffff; box-shadow:0 10px 30px rgba(2,6,23,.04); }
+#step-4 .gg-card-head{ padding:12px 14px; font-weight:800; border-bottom:1px solid #eef2f7; background:linear-gradient(180deg,#fafcff,#f7fafc); }
+#step-4 .gg-card-body{ padding:12px 14px; }
+#step-4 .gg-row{ display:grid; grid-template-columns:160px 1fr; gap:10px; align-items:center; margin:8px 0; }
+#step-4 .gg-lab{ color:#475569; font-size:.95rem; }
+#step-4 .gg-input{ width:100%; border:1px solid #e5e7eb; border-radius:10px; padding:.55rem .7rem; font-size:.95rem; background:#fff; }
+#step-4 .gg-chips{ display:flex; gap:.5rem; flex-wrap:wrap; }
+#step-4 .gg-chip{ border:1px solid #e5e7eb; background:#f8fafc; border-radius:999px; padding:.3rem .7rem; font-size:.9rem; cursor:pointer; }
+#step-4 .gg-chip.active{ background:#e8f7ef; border-color:#bbf7d0; }
+#step-4 .gg-list{ list-style:none; padding-left:0; margin:0; }
+#step-4 .gg-list li{ padding:.35rem 0; }
+#step-4 .gg-check{ margin-right:.4rem; }
+#step-4 .gg-actions .btn{ min-width:8.5rem; }
+#step-4 .gg-letter-out{ margin-top:12px; border:1px solid #eef2f7; border-radius:12px; background:#fff; padding:12px; white-space:pre-wrap; font-size:.95rem; color:#0f172a; box-shadow:0 4px 14px rgba(0,0,0,.03); }
+.btn.btn-secondary{ border:1px solid #e5e7eb; background:#f9fafb; }
+.btn.btn-secondary:hover{ background:#f3f4f6; }
+@media (max-width:720px){
+  #step-4 .gg-row{ grid-template-columns:1fr; }
+  #step-4 .gg-lab{ margin-bottom:2px; }
+}
+</style>
+<style>
+/* gg-step4 unified */
+#step-4 .gg-card{ border:1px solid #e6ebf2; border-radius:14px; background:#ffffff; box-shadow:0 10px 30px rgba(2,6,23,.04); overflow:hidden; }
+#step-4 .gg-card-head{ padding:12px 16px; font-weight:800; border-bottom:1px solid #eef2f7; background:linear-gradient(180deg,#fafcff,#f7fafc); }
+#step-4 .gg-card-body{ padding:14px 16px; }
+#step-4 .gg-field{ display:flex; flex-direction:column; gap:6px; margin:10px 0; }
+#step-4 .gg-label{ font-size:.95rem; color:#475569; }
+#step-4 .gg-input{ border:1px solid #e5e7eb; border-radius:10px; padding:.55rem .7rem; font-size:.95rem; }
+#step-4 .gg-response-box{ border:1px solid #eef2f7; border-radius:12px; padding:10px; background:#f9fafb; color:#0f172a; min-height:38px; }
+#step-4 .gg-checklist{ list-style:none; padding-left:0; margin:0; display:grid; gap:6px; }
+#step-4 .gg-checklist li{ background:#f8fafc; border:1px solid #eef2f7; border-radius:10px; padding:.5rem .6rem; cursor:pointer; }
+#step-4 .gg-checklist li.active{ background:#ecfdf5; border-color:#bbf7d0; }
+#step-4 .gg-checklist .box{ margin-right:.45rem; }
+#step-4 .gg-letter-preview{ margin-top:12px; border:1px solid #eef2f7; border-radius:12px; background:#fff; padding:12px; white-space:pre-wrap; font-size:.95rem; color:#0f172a; box-shadow:0 4px 14px rgba(0,0,0,.03); min-height:60px; }
+#step-4 .btn.btn-secondary{ border:1px solid #e5e7eb; background:#f9fafb; }
+#step-4 .btn.btn-secondary:hover{ background:#f3f4f6; }
+#step-4 .diet-chips .chip{ border:1px solid #e5e7eb; background:#f8fafc; border-radius:999px; padding:.3rem .7rem; font-size:.9rem; display:inline-flex; align-items:center; gap:.35rem; }
+#step-4 .diet-chips .chip.active{ background:#e8f7ef; border-color:#bbf7d0; }
+</style>
+
+<!-- GG Step 4: injected CSS (highlight + refs) -->
+<style>
+#step-4 .obj{transition:border-color .18s ease, box-shadow .18s ease, background-color .18s ease}
+#step-4 .obj.active{border-color:#17bebb !important;box-shadow:0 0 0 3px rgba(23,190,187,.15);background:rgba(23,190,187,.06)}
+#step-4 .chip.active{background:#e6fffb;border-color:#17bebb}
+#step-4 .gg-refbox{border:1px solid #e6ebf2;border-radius:12px;background:#fff;padding:10px;margin-top:10px}
+#step-4 .gg-refbox h4{margin:0 0 6px 0;font-size:14px}
+#step-4 .gg-reflist{list-style:none;padding-left:0;margin:0;display:grid;gap:6px}
+#step-4 .gg-reflist li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed #e6ebf2;border-radius:10px;padding:6px 8px;background:#f9fafb}
+#step-4 .gg-reflist .muted{color:#64748b;font-size:.9rem}
+#step-4 .gg-refnote{font-size:12px;color:#64748b;margin-top:6px}
+#step-4 .gg-refchip{border:1px solid #e5e7eb;background:#f8fafc;border-radius:999px;padding:.2rem .55rem;font-size:.85rem;cursor:pointer}
+#hoa-insert-replies{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#f0fdfa;color:#00323c;border:1px solid #99f6e4}
+#hoa-insert-replies:hover{filter:brightness(0.98)}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="#"><div class="logo-mark">G</div><strong>GarageGoods</strong></a>
+<nav aria-label="Progress" class="flow">
+<div class="step-pill active"><div class="step-dot">1</div>Basic Details</div>
+<div class="step-pill"><div class="step-dot">2</div>Setting up shop</div>
+<div class="step-pill"><div class="step-dot">3</div>Fill items</div>
+<div class="step-pill"><div class="step-dot">4</div>HOA fuss buster</div>
+</nav>
+</header>
+<main>
+<section class="card" id="step-1">
+<div class="card-head"><h2 class="title">Step 1 — Basic Details</h2><span class="badge">Required</span></div>
+<div class="body">
+<div class="grid-2">
+<div><label>Email</label><input id="email" placeholder="you@example.com" required="" type="email"/></div>
+<div><label>Phone number</label><input id="phone" placeholder="(xxx) xxx‑xxxx" required="" type="tel"/></div>
+<div><label>Full name</label><input id="name" placeholder="Your name" required="" type="text"/></div>
+<div><label>Create password</label><input id="password" placeholder="••••••••" required="" type="password"/></div>
+</div>
+</div>
+<div class="actions">
+<button class="btn ghost" disabled="" type="button">Back</button>
+<div class="row"><span class="hint">We’ll only use this to set up your account.</span><button class="btn primary" id="to-2" type="button">Save &amp; Continue</button></div>
+</div>
+</section>
+<section class="card" hidden="" id="step-2">
+<div class="card-head"><h2 class="title">Step 2 — Setting up shop</h2><span class="badge">Required</span></div>
+<div class="body">
+<div class="upload" style="margin-bottom:12px">
+<div class="logo-preview" id="logoPreview">Logo</div>
+<div><label>Upload shop logo (PNG/JPG)</label><input accept="image/*" id="shopLogo" type="file"/></div>
+</div>
+<div class="grid-2">
+<div><label>Shop name</label><input id="shopName" placeholder="e.g., Dee's Bakes" required="" type="text"/></div>
+<div>
+<label>Category</label>
+<select id="category">
+<option value="">Choose a category…</option>
+<option>Bakery</option><option>Jams</option><option>Pizzeria</option><option>Pickles</option>
+<option>Cookies</option><option>Granola</option><option>Hot Sauce</option><option>Kombucha</option><option>BBQ Rubs</option>
+<option value="Other">Other (type below)</option>
+</select>
+<input id="categoryOther" placeholder="If Other, type your category" style="margin-top:8px; display:none" type="text"/>
+</div>
+<div><label>Street address</label><input id="addr1" placeholder="123 Maple St" required="" type="text"/></div>
+<div><label>Apt / Suite (optional)</label><input id="addr2" placeholder="Apt 4B" type="text"/></div>
+<div><label>City (locked)</label><input id="city" readonly="" type="text" value="Austin"/></div>
+<div><label>State (locked)</label><input id="state" readonly="" type="text" value="TX"/></div>
+<div><label>ZIP / Postal Code</label><input id="zip" placeholder="ZIP" required="" type="text"/></div>
+<div><label>Country (locked)</label><input id="country" readonly="" type="text" value="USA"/></div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:0 0 auto">
+<label>Delivery method</label>
+<select id="deliveryMethod" required="">
+<option value="">Choose…</option>
+<option>Customer pickup</option>
+<option>Automated Delivery</option>
+<option>Both</option>
+</select>
+</div>
+<div class="note-side">
+              In the next step we'll help you through with your <b>personalized estimated profits</b>, your <b>game plan</b>, your <b>custom labels</b> and how to be a <b>neighborhood favorite</b>.
+            </div>
+</div>
+</div>
+<div class="row" style="margin-top:8px">
+<label><input checked="" id="toggleSellers" type="checkbox"/> Show nearby sellers (demo)</label>
+</div>
+<div class="map-and-list" style="margin-top:10px">
+<div id="map">
+<div class="legend">
+<div><span class="dot me"></span> Your shop pin</div>
+<div><span class="dot seller"></span> Nearby sellers (demo)</div>
+<div><span class="dot seller" style="opacity:.2"></span> 2‑mile radius</div>
+</div>
+</div>
+<aside class="side-list">
+<h4>Within 2 miles</h4>
+<div id="nearbyList"></div>
+</aside>
+</div>
+<!-- AI analytics -->
+<div aria-live="polite" class="ai-card" id="aiCard">
+<div class="ai-head">
+<div class="ai-title">AI Recommendations for this location</div>
+</div>
+<div class="explainer">
+<div class="exp-chip">🎯 <span><b>Best fit</b> = demand + low competition</span></div>
+<div class="exp-chip">📈 <span><b>Demand</b> = orders nearby</span></div>
+<div class="exp-chip">🏪 <span><b>Competition</b> = number of nearby shops</span></div>
+</div>
+<div class="ai-grid">
+<div>
+<div class="rec-grid" id="recGrid"></div>
+</div>
+<aside class="ai-aside">
+<div class="ai-headline" id="aiHeadline">Move the pin to see recommendations… <span class="tooltip">❓<span class="tooltiptext" id="aiHeadlineTip">Top recommendation based on local demand, competition, and earnings benchmarks.</span></span></div>
+<div id="aiStory" style="margin:6px 0 6px 0; color:#2f5c3f; font-weight:400"></div>
+</aside>
+</div>
+</div>
+</div>
+<div class="actions">
+<button class="btn ghost" id="back-1" type="button">Back</button>
+<div class="row"><span class="hint">Only Austin, TX, USA addresses are permitted for this demo.</span><button class="btn primary" id="to-3" type="button">Save &amp; Continue</button></div>
+</div>
+</section>
+<section class="card" hidden="" id="step-3">
+<div class="card-head"><h2 class="title">Step 3 — Fill items on your shop</h2><span class="badge">You can add more later</span></div>
+<div class="body">
+<div class="grid-2" style="align-items:start">
+<div><label>Item name</label><input id="itemName" placeholder="e.g., Sourdough loaf" type="text"/></div>
+<div><label>Cost to make (per unit)</label><input id="itemCost" placeholder="e.g., 4.20" type="text"/></div>
+<div><label>Selling price (per unit)</label><input id="itemPrice" placeholder="e.g., 6.00" type="text"/></div>
+<div style="grid-column:1 / -1"><label>Ingredients</label><textarea id="itemIngredients" placeholder="List key ingredients"></textarea></div>
+<div style="grid-column:1 / -1"><input accept="image/*" id="itemImage" type="file"/></div></div>
+</div>
+<div class="gg-step3-bottom-bar">
+<button class="btn btn-primary" id="add-item-btn" type="button">Add item</button>
+<button class="btn btn-primary" id="step3-continue" style="margin-left:.5rem;" type="button">Continue</button>
+</div>
+<section class="mt-5" id="gg-step3-added-list">
+<h3 class="subhead">Added items</h3>
+<ul class="list-group compact" id="item-list"></ul>
+<!-- AI prediction section (Step 3 only) -->
+<div id="gg-ai-prediction" style="margin-top:2rem;">
+<h3 class="subhead" style="margin:0 0 .75rem 0;">AI prediction</h3>
+<div class="gg-ai-card" id="gg-ai-card">
+<p style="margin:.25rem 0 1rem 0;color:#4b5563;font-size:.95rem">Get a quick, automated snapshot of your items based on margins and costs.</p>
+<div class="gg-ai-actions"><button class="btn-run" id="gg-ai-run">🔮 Run prediction</button><span style="font-size:.9rem;color:#6b7280">Analyzes margins &amp; highlights winners</span></div>
+<div id="gg-ai-output" style="margin-top:1rem;font-size:.9rem;color:#111827"></div>
+</div>
+</div>
+</section>
+</section>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function(){
+      var KEY='gg_onboard_seller', DEMO_VERSION='v38', state={};
+      try{ state=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){ state={}; }
+      function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+      function hashCode(str){ var h=0; for(var i=0;i<str.length;i++){ h=(h<<5)-h+str.charCodeAt(i); h|=0; } return h; }
+      function hslToHex(h, s, l){ s/=100; l/=100; var c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2, r=0,g=0,b=0;
+        if(0<=h&&h<60){r=c;g=x;b=0;} else if(60<=h&&h<120){r=x;g=c;b=0;} else if(120<=h&&h<180){r=0;g=c;b=x;}
+        else if(180<=h&&h<240){r=0;g=x;b=c;} else if(240<=h&&h<300){r=x;g=0;b=c;} else if(300<=h&&h<360){r=c;g=0;b=x;}
+        r=Math.round((r+m)*255); g=Math.round((g+m)*255); b=Math.round((b+m)*255);
+        return '#' + [r,g,b].map(v=>{var s=v.toString(16); return s.length===1?'0'+s:s;}).join(''); }
+      function svgAvatar(name, product){
+        var initials=(name.charAt(0)+(product?product.charAt(0):'')).toUpperCase();
+        var hue=Math.abs(hashCode(name+'|'+product))%360;
+        var bg=hslToHex(hue,65,50);
+        var svg="<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 256 256'>"
+          +"<rect width='256' height='256' rx='128' ry='128' fill='"+bg+"'></rect>"
+          +"<text x='50%' y='58%' text-anchor='middle' font-family='Arial, Helvetica, sans-serif' font-size='120' font-weight='700' fill='#fff'>"+initials+"</text>"
+          +"</svg>";
+        return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+      }
+      function stars(r){ var f=Math.floor(r), h=(r-f)>=0.5?1:0, e=5-f-h; return "★".repeat(f)+(h?"☆":"")+"☆".repeat(e); }
+      function formatMoney(n){ return "$"+n.toLocaleString(undefined,{maximumFractionDigits:0}); }
+      function monthsAgoToText(m){ if(m<1) return "New"; if(m<12) return m+" mo"; var y=Math.floor(m/12), rm=m%12; return y+" yr"+(y>1?"s":"")+(rm?(" "+rm+" mo"):""); }
+
+      var step1=document.getElementById('step-1'), step2=document.getElementById('step-2'), step3=document.getElementById('step-3');
+      function goto(step){ step1.hidden=(step!==1); step2.hidden=(step!==2); step3.hidden=(step!==3); }
+      document.getElementById('to-2').addEventListener('click', function(){
+        var email=document.getElementById('email').value.trim();
+        var phone=document.getElementById('phone').value.trim();
+        var name=document.getElementById('name').value.trim();
+        var password=document.getElementById('password').value.trim();
+        if(!email||!phone||!name||!password){ alert('Please fill all fields'); return; }
+        state.account={email,phone,name}; save(); goto(2); initMap();
+      });
+
+      var map, marker, sellersLayer, radiusCircle, nearbyList=document.getElementById('nearbyList');
+      var lastLat=null, lastLng=null, TWO_MILES_METERS=1609.344*2;
+
+      var categorySel=document.getElementById('category'); var categoryOther=document.getElementById('categoryOther');
+      categorySel.addEventListener('change', function(){ if(categorySel.value==='Other'){ categoryOther.style.display='block'; categoryOther.focus(); } else { categoryOther.style.display='none'; categoryOther.value=''; } });
+      var shopLogo=document.getElementById('shopLogo'), logoPreview=document.getElementById('logoPreview');
+      shopLogo.addEventListener('change', function(e){ var f=e.target.files&&e.target.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ var d=r.result; logoPreview.innerHTML='<img alt="logo" src="'+d+'"/>'; state.shop=state.shop||{}; state.shop.logoData=d; save(); }; r.readAsDataURL(f); });
+
+      function setLatLng(lat,lng){ lastLat=lat; lastLng=lng; if(radiusCircle){ radiusCircle.setLatLng([lat,lng]); } updateNearbyList(lat,lng); updateAI(lat,lng); }
+      function sizeForZoom(z){ var s = 16 + (z-10)*3; if(s<16) s=16; if(s>32) s=32; return Math.round(s); }
+      var currentPinSize = 22;
+      function updatePinSizes(){
+        var z = map.getZoom();
+        var s = sizeForZoom(z);
+        if(s === currentPinSize) return;
+        currentPinSize = s;
+        var styleEl = document.getElementById('dynamicPinCSS');
+        if(!styleEl){ styleEl = document.createElement('style'); styleEl.id='dynamicPinCSS'; document.head.appendChild(styleEl); }
+        styleEl.textContent = '.pin-avatar{width:'+s+'px;height:'+s+'px} .me-pin{width:'+s+'px;height:'+s+'px}';
+        var meIcon=L.divIcon({className:'', html:'<div class="me-pin"></div>', iconSize:[s,s], iconAnchor:[s/2,s/2]});
+        marker.setIcon(meIcon);
+        renderSellers(s);
+      }
+
+      function initMap(){
+        if(map) return;
+        var defaultLat=30.2672, defaultLng=-97.7431;
+        map=L.map('map',{zoomControl:true}).setView([defaultLat,defaultLng],12);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap & CARTO', subdomains:'abcd', maxZoom:19}).addTo(map);
+        var meIcon=L.divIcon({className:'', html:'<div class="me-pin" style="width:'+currentPinSize+'px;height:'+currentPinSize+'px"></div>', iconSize:[currentPinSize,currentPinSize], iconAnchor:[currentPinSize/2,currentPinSize/2]});
+        marker=L.marker([defaultLat,defaultLng],{draggable:true, icon:meIcon}).addTo(map).bindPopup('Your shop');
+        radiusCircle=L.circle([defaultLat,defaultLng],{radius:TWO_MILES_METERS, color:'#3DA35D', weight:1, opacity:.6, fillColor:'#3DA35D', fillOpacity:.12}).addTo(map);
+        setLatLng(defaultLat,defaultLng);
+        marker.on('dragend', function(e){ var ll=e.target.getLatLng(); setLatLng(ll.lat,ll.lng); });
+        map.on('click', function(e){ marker.setLatLng(e.latlng); setLatLng(e.latlng.lat,e.latlng.lng); });
+        map.on('zoomend', updatePinSizes);
+
+        sellersLayer=L.layerGroup().addTo(map);
+        ensureDemoSellers(defaultLat,defaultLng);
+        renderSellers(sizeForZoom(map.getZoom()));
+        updateNearbyList(defaultLat,defaultLng);
+        updateAI(defaultLat,defaultLng);
+
+        document.getElementById('toggleSellers').addEventListener('change', function(ev){ if(ev.target.checked){ sellersLayer.addTo(map); } else { map.removeLayer(sellersLayer);} });
+      }
+
+      function isInTexas(lat,lng){ return lat>=25.837 && lat<=36.500 && lng>=-106.650 && lng<=-93.500; }
+
+      function lcg(seed){ return function(){ seed=(seed*1664525+1013904223)%4294967296; return seed/4294967296; }; }
+      function ensureDemoSellers(centerLat, centerLng){
+        if(state.demoVersion!=='v38'){ state.demoSellers=null; }
+        if(state.demoSellers && state.demoSellers.length) return;
+        var rand=lcg(1337), count=100;
+        var first=['Alex','Bri','Casey','Dev','Eli','Fin','Gray','Harper','Indy','Jules','Kai','Levi','Mika','Noa','Oak','Pax','Quin','Reese','Sage','Tate','Uma','Vic','Wren','Xan','Yuri','Zee'];
+        var cats=['Bakery','Jams','Pizzeria','Pickles','Cookies','Granola','Hot Sauce','Kombucha','BBQ Rubs'];
+        var itemTemplates = {
+          'Bakery': ['Sourdough Loaf','Cinnamon Rolls','Chocolate Croissant','Banana Bread'],
+          'Jams': ['Strawberry Jam','Mango Jam','Blueberry Jam','Raspberry Preserve'],
+          'Pizzeria': ['Margherita Pizza','Pepperoni Pizza','Veggie Supreme','BBQ Chicken Pizza'],
+          'Pickles': ['Mango Pickles','Garlic Pickles','Spicy Dill Pickles'],
+          'Cookies': ['Chocolate Chip Cookies','Oatmeal Raisin','Peanut Butter Cookies'],
+          'Granola': ['Honey Almond Granola','Cranberry Granola','Coconut Granola'],
+          'Hot Sauce': ['Habanero Hot Sauce','Smoky Chipotle','Garlic Inferno'],
+          'Kombucha': ['Ginger Kombucha','Berry Kombucha','Citrus Kombucha'],
+          'BBQ Rubs': ['Texas BBQ Rub','Smoky Sweet Rub','Spicy Cajun Rub']
+        };
+        var maxMiles=6, milesToLat=1/69.0, milesToLng=1/(69.172*Math.cos(centerLat*Math.PI/180));
+        var arr=[];
+        for(var i=0;i<count;i++){
+          var r=Math.pow(rand(),0.7)*maxMiles, theta=rand()*Math.PI*2;
+          var dLat=r*Math.sin(theta)*milesToLat, dLng=r*Math.cos(theta)*milesToLng;
+          var lat=centerLat+dLat+(rand()-0.5)*0.002, lng=centerLng+dLng+(rand()-0.5)*0.002;
+          var cat=cats[Math.floor(rand()*cats.length)];
+          var name=first[Math.floor(rand()*first.length)]+"'s "+cat;
+          var logo=svgAvatar(name,cat);
+          var months=Math.floor(rand()*72)+1, rating=Math.round((3+rand()*2)*2)/2, avg=Math.floor(200+rand()*1800);
+
+          // Items with per-item orders; total orders = sum(items)
+          var list = itemTemplates[cat] || [cat + " Special"];
+          var itemCount = 2 + Math.floor(rand()*3);
+          var items = [], totalOrders = 0;
+          for(var k=0;k<itemCount;k++){
+            var nm = list[Math.floor(rand()*list.length)];
+            var io = Math.floor(Math.pow(rand(),0.6) * 60);
+            items.push({ name: nm, orders: io });
+            totalOrders += io;
+          }
+          arr.push({ name, lat, lng, product:cat, logo, months, rating, orders: totalOrders, avg, category:cat, items });
+        }
+        state.demoSellers=arr; state.demoVersion='v38'; save();
+      }
+
+      function sellerPopupHTML(s){
+        var owner = s.name;
+        if(owner.includes("'s")) owner = owner.split("'s")[0];
+        else owner = owner.split(' ')[0];
+
+        var bestItemName = s.product;
+        var bestItemOrders = s.orders;
+        if (Array.isArray(s.items) && s.items.length){
+          var bi = s.items.slice().sort(function(a,b){ return b.orders - a.orders; })[0];
+          bestItemName = bi.name;
+          bestItemOrders = bi.orders;
+        }
+
+        var insights = owner + "’s " + bestItemName + " has been ordered " + bestItemOrders + " times past week!";
+
+        return "<div style='min-width:230px'>"
+          + "<div style='display:flex;gap:8px;align-items:center;margin-bottom:6px'>"
+            + "<img src='"+s.logo+"' alt='"+s.name+"' style='width:40px;height:40px;border-radius:50%'>"
+            + "<div><div style='font-weight:900'>"+s.name+"</div><div style='color:#2f5c3f;font-size:.9rem'>"+s.product+"</div></div>"
+          + "</div>"
+          + "<div style='color:#ffb400'>"+stars(s.rating)+"</div>"
+          + "<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px'>"
+            + "<div style='background:#f7fff5;border:1px solid #E8FCCF;border-radius:10px;padding:6px;text-align:center'><b>"+monthsAgoToText(s.months)+"</b><div>on GG</div></div>"
+            + "<div style='background:#f7fff5;border:1px solid #E8FCCF;border-radius:10px;padding:6px;text-align:center'><b>"+formatMoney(s.avg)+"</b><div>/week</div></div>"
+            + "<div style='background:#f7fff5;border:1px solid #E8FCCF;border-radius:10px;padding:6px;text-align:center'><b>"+s.orders+"</b><div>orders/wk (total)</div></div>"
+          + "</div>"
+          + "<div style='margin-top:8px;padding:8px;border-radius:10px;background:#ffffff;border:1.5px solid #E8FCCF'>"
+            + "<div style='font-weight:900;color:#0f3b23;margin-bottom:4px'>AI insights</div>"
+            + "<div style='color:#2f5c3f'>"+insights+"</div>"
+          + "</div>"
+        + "</div>";
+      }
+
+      var sellerMarkers = [];
+      function renderSellers(sizePx){
+        var sz = sizePx || currentPinSize;
+        sellersLayer.clearLayers();
+        sellerMarkers = [];
+        state.demoSellers.forEach(function(s){
+          var html='<div class="pin-avatar" style="width:'+sz+'px;height:'+sz+'px"><img src="'+s.logo+'" alt="'+s.name+'"/></div>';
+          var sellerIcon=L.divIcon({className:'', html:html, iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]});
+          var m=L.marker([s.lat,s.lng],{icon:sellerIcon}).bindPopup(sellerPopupHTML(s),{maxWidth:260});
+          sellersLayer.addLayer(m);
+          sellerMarkers.push({m:m, data:s});
+        });
+      }
+
+      function haversineMiles(lat1,lon1,lat2,lon2){
+        var R=3958.7613, toRad=d=>d*Math.PI/180;
+        var dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
+        var a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+        return 2*R*Math.asin(Math.min(1, Math.sqrt(a)));
+      }
+
+      function updateNearbyList(centerLat,centerLng){
+        var list=document.getElementById('nearbyList'); list.innerHTML='';
+        var within=[];
+        state.demoSellers.forEach(function(s){
+          var d=haversineMiles(centerLat,centerLng,s.lat,s.lng);
+          if(d<=2.0){ within.push({name:s.name, product:s.product, lat:s.lat, lng:s.lng, dist:d, logo:s.logo}); }
+        });
+        within.sort((a,b)=>a.dist-b.dist);
+        if(!within.length){ list.innerHTML='<div>No demo sellers within 2 miles.</div>'; return; }
+        within.forEach(function(w){
+          var row=document.createElement('div'); row.className='seller-row';
+          row.innerHTML='<div class="seller-left"><div class="seller-avatar"><img src="'+w.logo+'" alt="'+w.name+'"/></div><div><div class="seller-name">'+w.name+'</div><div class="seller-dist">'+w.product+' • '+w.dist.toFixed(2)+' mi</div></div></div><button class="btn ghost" type="button" data-lat="'+w.lat+'" data-lng="'+w.lng+'">View</button>';
+          row.querySelector('button').addEventListener('click', function(e){ var lat=parseFloat(e.currentTarget.getAttribute('data-lat')); var lng=parseFloat(e.currentTarget.getAttribute('data-lng')); map.setView([lat,lng],15); });
+          list.appendChild(row);
+        });
+      }
+
+      // ---------- AI analytics (consistent summary) ----------
+      function donutSVG(pct){
+        var r=34, c=2*Math.PI*r, dash=(pct/100)*c;
+        return '<svg class="donut" viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="'+r+'" fill="none" stroke-width="10"/><circle class="fg" cx="40" cy="40" r="'+r+'" fill="none" stroke="#3DA35D" stroke-linecap="round" stroke-width="10" stroke-dasharray="'+dash+' '+(c-dash)+'" transform="rotate(-90 40 40)"/><text x="50%" y="52%" text-anchor="middle">'+pct+'%</text><text x="50%" y="68%" text-anchor="middle" style="font-size:9px; fill:#2f5c3f">fit</text></svg>';
+      }
+      function updateAI(centerLat, centerLng){
+        var recGrid=document.getElementById('recGrid');
+        var aiHeadline=document.getElementById('aiHeadline');
+        var aiStory=document.getElementById('aiStory');
+
+        var within=[], catCounts={}, earnings={}, ratings={}, orders={}, avgE=0, avgO=0, n=0;
+        state.demoSellers.forEach(function(s){
+          var d=haversineMiles(centerLat,centerLng,s.lat,s.lng);
+          if(d<=2.0){ within.push(s); catCounts[s.category]=(catCounts[s.category]||0)+1; (earnings[s.category]=(earnings[s.category]||[])).push(s.avg); (ratings[s.category]=(ratings[s.category]||[])).push(s.rating); (orders[s.category]=(orders[s.category]||[])).push(s.orders); avgE+=s.avg; avgO+=s.orders; n++; }
+        });
+        if(n===0){
+          recGrid.innerHTML='<div class="muted">No nearby data yet. Move the pin to analyze this area.</div>';
+          aiHeadline.textContent='Move the pin to see recommendations…';
+          aiStory.textContent='';
+          return;
+        }
+        avgE=Math.round(avgE/n); avgO=Math.round(avgO/n);
+
+        var stats=Object.keys(catCounts).map(function(cat){
+          var eArr=earnings[cat], rArr=ratings[cat], oArr=orders[cat];
+          var eAvg=eArr.reduce((a,b)=>a+b,0)/eArr.length;
+          var rAvg=rArr.reduce((a,b)=>a+b,0)/rArr.length;
+          var oAvg=oArr.reduce((a,b)=>a+b,0)/oArr.length;
+          var scarcity=1/catCounts[cat];
+          var perf=(eAvg/2000)*0.6 + (rAvg/5)*0.4;
+          var score=0.6*scarcity + 0.4*perf;
+          return {cat, count:catCounts[cat], eAvg:Math.round(eAvg), rAvg:parseFloat(rAvg.toFixed(1)), oAvg:Math.round(oAvg), score};
+        }).sort((a,b)=>b.score-a.score);
+        var top3=stats.slice(0,3);
+        var top=top3[0];
+        var compLabel = top.count<=2?'very low':(top.count<=4?'moderate':'high');
+        aiHeadline.innerHTML = 'Best match here: <b>'+top.cat+'</b> — '+ (top.eAvg>=avgE?'strong ':'') +'local demand and <b>'+compLabel+'</b> competition. Est. '+formatMoney(top.eAvg)+'/wk. <span class="tooltip">❓<span class="tooltiptext">Top recommendation based on demand, competition, and earnings benchmarks.</span></span>';
+
+        // Recommendation cards (no icons/competition bar/ratings)
+        recGrid.innerHTML='';
+        var maxCount = Math.max.apply(null, Object.values(catCounts));
+        top3.forEach(function(s, idx){
+          var fitPct=Math.round(Math.min(1, s.score)*100);
+          var demandPct=Math.min(100, Math.round(s.oAvg/Math.max(1,avgO)*60 + 20));
+          var badge = idx===0 ? '<div class="rec-badge">Recommended</div>' : '';
+          var card=document.createElement('div'); card.className='rec-card';
+          card.innerHTML = badge +
+            '<div class="rec-top"><div class="rec-left"><div style="font-weight:900;font-size:1.05rem">'+s.cat+'</div><div class="muted">Open a <b>'+s.cat+'</b> shop here</div><div class="muted">Est. '+formatMoney(s.eAvg)+'/wk</div></div>'+ donutSVG(fitPct) + '</div>'
+            + '<div class="mini"><label>Demand</label><div class="meter" style="flex:1"><span style="width:'+demandPct+'%"></span></div></div>'
+            + '<div class="meter-labels"><span>Low</span><span>High</span></div>';
+          recGrid.appendChild(card);
+        });
+
+        // Summary aligned with top recommendation
+        var sorted = Object.keys(catCounts).map(k=>({k, v:catCounts[k]})).sort((a,b)=>b.v-a.v);
+        var summary = sorted.map(o => o.v + ' ' + o.k).join(', ');
+        var story = 'Within ~2 miles: ' + summary + '. Best match here: ' + top.cat + ' — ' + (top.eAvg>=avgE?'strong ':'') + 'demand and ' + compLabel + ' competition. Est. ' + formatMoney(top.eAvg) + '/wk.';
+        aiStory.textContent = story;
+      }
+
+      document.getElementById('to-3').addEventListener('click', function(){
+        var shopName=document.getElementById('shopName').value.trim();
+        var addr1=document.getElementById('addr1').value.trim();
+        var zip=document.getElementById('zip').value.trim();
+        var lat=lastLat, lng=lastLng;
+        var catVal=categorySel.value; var finalCategory=''; if(!catVal){ finalCategory=''; } else if(catVal==='Other'){ finalCategory=(categoryOther.value||'').trim(); } else { finalCategory=catVal; }
+        var delivery = (document.getElementById('deliveryMethod')||{}).value || '';
+        var valid=isInTexas(lat,lng) && (document.getElementById('city').value.toLowerCase()==='austin');
+        if(!shopName||!addr1||!zip||!isFinite(lat)||!isFinite(lng)||!valid||!finalCategory||!delivery){ alert('Please complete all required fields, choose a category and delivery method, and drop the pin in Texas.'); return; }
+        state.shop=state.shop||{}; state.shop.shopName=shopName; state.shop.category=finalCategory; state.shop.deliveryMethod=delivery; state.shop.address={addr1, addr2:(document.getElementById('addr2').value||'').trim(), city:'Austin', state:'TX', zip, country:'USA', lat:lat, lng:lng}; save(); goto(3);
+      });
+
+      
+      // ---------- Items state & table rendering (Step 3) ----------
+      function ensureItemsState(){
+        state.items = state.items || [];
+      }
+
+      function renderItemsTable(){
+        ensureItemsState();
+        var tbl = document.getElementById('itemsTable');
+        if(!tbl) return;
+        var tbody = tbl.querySelector('tbody');
+        tbody.innerHTML = '';
+        if(state.items.length === 0){
+          tbl.style.display = 'none';
+          return;
+        }
+        tbl.style.display = '';
+        state.items.forEach(function(it, idx){
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>'+ (it.name||'') +'</td>' +
+                         '<td>'+ (it.cost!=null? it.cost : '') +'</td>' +
+                         '<td>'+ (it.price!=null? it.price : '') +'</td>' +
+                         '<td>'+ (it.ingredients||'') +'</td>' +
+                         '<td>'+ (it.img? '<img src="'+it.img+'" alt="" style="width:40px;height:40px;border-radius:8px;border:1px solid #E8FCCF;object-fit:cover"/>' : '') +'</td>' +
+                         '<td><button class="btn ghost" data-idx="'+idx+'">Remove</button></td>';
+          tbody.appendChild(tr);
+        });
+        tbody.querySelectorAll('button[data-idx]').forEach(function(btn){
+          btn.addEventListener('click', function(e){
+            var i = parseInt(e.currentTarget.getAttribute('data-idx'), 10);
+            state.items.splice(i,1); save(); renderItemsTable(); renderAIItems(); renderProfitPrediction(); renderAIItemsBottom();
+          });
+        });
+      }
+
+      (function hookAddItem(){
+        var addBtn = document.getElementById('addItem');
+        if(!addBtn || addBtn._ggHooked) return;
+        addBtn._ggHooked = true;
+        addBtn.addEventListener('click', function(){
+          ensureItemsState();
+          var name = (document.getElementById('itemName').value || '').trim();
+          var cost = parseFloat(document.getElementById('itemCost').value || '');
+          var price = parseFloat(document.getElementById('itemPrice').value || '');
+          var ingredients = (document.getElementById('itemIngredients').value || '').trim();
+          var imgInput = document.getElementById('itemImage');
+          var imgData = '';
+          function pushRow(){
+            state.items.push({name, cost:isFinite(cost)?cost:null, price:isFinite(price)?price:null, ingredients, img:imgData});
+            save(); renderItemsTable(); renderAIItems(); renderProfitPrediction(); renderAIItemsBottom();
+            document.getElementById('itemName').value='';
+            document.getElementById('itemCost').value='';
+            document.getElementById('itemPrice').value='';
+            document.getElementById('itemIngredients').value='';
+            if(imgInput) imgInput.value='';
+          }
+          if(imgInput && imgInput.files && imgInput.files[0]){
+            var r = new FileReader();
+            r.onload = function(){ imgData = r.result; pushRow(); };
+            r.readAsDataURL(imgInput.files[0]);
+          } else {
+            pushRow();
+          }
+        });
+      })();
+
+      // ---------- Minimal AI item recommendations (right-side list) ----------
+      function recommendItemsForLocation(centerLat, centerLng){
+        if(!state.demoSellers) return [];
+        var within = [];
+        state.demoSellers.forEach(function(s){
+          var d = haversineMiles(centerLat, centerLng, s.lat, s.lng);
+          if(d <= 2.0){ within.push(s); }
+        });
+        var tally = {};
+        within.forEach(function(s){
+          if(Array.isArray(s.items)){
+            s.items.forEach(function(it){
+              var key = (it.name || '').trim();
+              if(!key) return;
+              tally[key] = (tally[key] || 0) + (it.orders || 0);
+            });
+          }
+        });
+        var existing = new Set((state.items||[]).map(function(it){ return (it.name||'').trim().toLowerCase(); }));
+        var arr = Object.keys(tally).map(function(k){ return {name:k, orders:tally[k]}; })
+                   .filter(function(o){ return !existing.has(o.name.trim().toLowerCase()); })
+                   .sort(function(a,b){ return b.orders - a.orders; });
+        return arr.slice(0, 10);
+      }
+
+      function renderAIItems(){
+        var list = document.getElementById('aiItemsList');
+        if(!list) return;
+        var lat = lastLat, lng = lastLng;
+        if(!(isFinite(lat) && isFinite(lng)) && state.shop && state.shop.address){
+          lat = state.shop.address.lat; lng = state.shop.address.lng;
+        }
+        if(!(isFinite(lat) && isFinite(lng))){
+          list.innerHTML = '<li class="muted">Set your Step 2 pin to get suggestions.</li>';
+          return;
+        }
+        var recs = recommendItemsForLocation(lat, lng);
+        if(recs.length === 0){
+          list.innerHTML = '<li class="muted">No clear patterns nearby. Try moving the pin slightly.</li>';
+          return;
+        }
+        list.innerHTML = '';
+        recs.forEach(function(r){
+          var li = document.createElement('li');
+          li.style.display = 'flex';
+          li.style.alignItems = 'center';
+          li.style.justifyContent = 'space-between';
+          li.style.gap = '8px';
+          li.innerHTML = '<div><div style="font-weight:800">'+ r.name +'</div><div class="muted" style="font-size:.9rem">'+ r.orders +' orders/wk nearby</div></div>' +
+                         '<button class="btn ghost" data-name="'+ r.name.replace(/"/g,'&quot;') +'" style="padding:6px 10px">＋ Add</button>';
+          list.appendChild(li);
+        });
+        list.querySelectorAll('button[data-name]').forEach(function(btn){
+          btn.addEventListener('click', function(e){
+            var nm = e.currentTarget.getAttribute('data-name');
+            document.getElementById('itemName').value = nm;
+            document.getElementById('itemName').scrollIntoView({behavior:'smooth', block:'center'});
+          });
+        });
+      }
+
+      // Ensure Step 3 renders suggestions after moving to it from Step 2
+      (function hookTo3(){
+        var to3 = document.getElementById('to-3');
+        if(to3 && !to3._ggHooked){
+          to3._ggHooked = true;
+          to3.addEventListener('click', function(){
+            setTimeout(function(){
+              ensureItemsState(); renderItemsTable(); renderAIItems(); renderProfitPrediction(); renderAIItemsBottom();
+            }, 0);
+          });
+        }
+      })();
+
+      
+      // Bottom compact AI list (Step 3)
+      function renderAIItemsBottom(){
+        var list = document.getElementById('aiItemsListBottom');
+        if(!list) return;
+        var lat = lastLat, lng = lastLng;
+        if(!(isFinite(lat) && isFinite(lng)) && state.shop && state.shop.address){
+          lat = state.shop.address.lat; lng = state.shop.address.lng;
+        }
+        if(!(isFinite(lat) && isFinite(lng))){
+          list.innerHTML = '<li class="muted">Set your Step 2 pin to get suggestions.</li>';
+          return;
+        }
+        var recs = recommendItemsForLocation(lat, lng);
+        if(!recs || recs.length === 0){
+          list.innerHTML = '<li class="muted">No clear patterns nearby. Try moving the pin slightly.</li>';
+          return;
+        }
+        list.innerHTML = '';
+        recs.forEach(function(r){
+          var li = document.createElement('li');
+          li.style.display = 'flex';
+          li.style.alignItems = 'center';
+          li.style.justifyContent = 'space-between';
+          li.style.gap = '8px';
+          li.innerHTML = '<div><div style="font-weight:800">'+ r.name +'</div><div class="muted" style="font-size:.9rem">'+ r.orders +' orders/wk nearby</div></div>' +
+                         '<button class="btn ghost" data-name="'+ r.name.replace(/"/g,'&quot;') +'" style="padding:6px 10px">＋ Add</button>';
+          list.appendChild(li);
+        });
+        list.querySelectorAll('button[data-name]').forEach(function(btn){
+          btn.addEventListener('click', function(e){
+            var nm = e.currentTarget.getAttribute('data-name');
+            var nameEl = document.getElementById('itemName');
+            if(nameEl){ nameEl.value = nm; nameEl.scrollIntoView({behavior:'smooth', block:'center'}); }
+          });
+        });
+      }
+
+      
+      
+      
+      
+      
+      function predictDemandForName(itemName, lat, lng){
+        function tallyNearbyOrders(centerLat, centerLng){
+          var result = { byItem:{}, total:0, count:0 };
+          if(!state.demoSellers) return result;
+          state.demoSellers.forEach(function(s){
+            var d = haversineMiles(centerLat, centerLng, s.lat, s.lng);
+            if(d <= 2.0 && Array.isArray(s.items)){
+              s.items.forEach(function(it){
+                var nm = (it.name||'').trim();
+                if(!nm) return;
+                var o = it.orders||0;
+                result.byItem[nm] = (result.byItem[nm]||0) + o;
+                result.total += o;
+                result.count += 1;
+              });
+            }
+          });
+          return result;
+        }
+        var lat0 = lastLat, lng0 = lastLng;
+        if(!(isFinite(lat0) && isFinite(lng0)) && state.shop && state.shop.address){
+          lat0 = state.shop.address.lat; lng0 = state.shop.address.lng;
+        }
+        if(!(isFinite(lat0) && isFinite(lng0))) return { demand:0, basis:'Set your Step 2 pin' };
+        var tally = tallyNearbyOrders(lat0, lng0);
+        if(!tally.count) return { demand:0, basis:'No nearby order data' };
+        if(itemName){
+          var exact = tally.byItem[itemName];
+          if(exact != null) return { demand: Math.round(exact), basis:'Exact match nearby' };
+        }
+        var arr = Object.values(tally.byItem).sort(function(a,b){ return b-a; });
+        var top = arr.slice(0, 5);
+        var avg = top.length ? top.reduce((a,b)=>a+b,0)/top.length : (tally.total/Math.max(1,tally.count));
+        return { demand: Math.round(Math.max(0, avg*0.6)), basis:'Similar items nearby' };
+      }
+
+
+      // ---------- Aggregate Profit Prediction over all added items ----------
+      function money(v){ try{ return "$" + (isFinite(v)? Math.round(v).toLocaleString(): "0"); }catch(e){ return "$0"; } }
+      function renderProfitPrediction(){
+        var listEl = document.getElementById('profitBreakdown');
+        var revVal = document.getElementById('revVal');
+        var profVal = document.getElementById('profitVal');
+        var revMeter = document.getElementById('revMeter');
+        var profMeter = document.getElementById('profitMeter');
+        var marginText = document.getElementById('marginText');
+        var donutHost = document.getElementById('profitDonut');
+
+        if(!listEl || !revVal || !profVal || !revMeter || !profMeter || !donutHost) return;
+
+        var items = (state.items || []);
+        var totalDemand = 0, totalRevenue = 0, totalProfit = 0;
+        var marginWeightedNumer = 0, marginWeightedDenom = 0;
+        var rows = [];
+
+        items.forEach(function(it){
+          var nm = (it.name || '').trim();
+          var price = isFinite(it.price) ? it.price : NaN;
+          var cost  = isFinite(it.cost)  ? it.cost  : NaN;
+
+          var pred = predictDemandForName(nm);
+          var demand = pred.demand || 0;
+
+          var revenue = isFinite(price) ? price * demand : 0;
+          var profit  = (isFinite(price) && isFinite(cost)) ? (price - cost) * demand : 0;
+          var marginPct = (isFinite(price) && isFinite(cost) && price>0) ? Math.max(0, Math.min(1, (price - cost)/price)) : null;
+
+          totalDemand += demand;
+          totalRevenue += revenue;
+          totalProfit += profit;
+          if(marginPct != null){
+            marginWeightedNumer += marginPct * revenue;
+            marginWeightedDenom += revenue;
+          }
+
+          rows.push({
+            name: nm || '(Unnamed item)',
+            demand: demand,
+            revenue: revenue,
+            profit: profit,
+            marginPct: marginPct,
+            basis: pred.basis || ''
+          });
+        });
+
+        // Render breakdown (limit to 6 lines for compactness)
+        listEl.innerHTML = '';
+        rows.sort(function(a,b){ return b.profit - a.profit; });
+        rows.slice(0,6).forEach(function(r){
+          var li = document.createElement('li');
+          li.style.display = 'flex';
+          li.style.alignItems = 'center';
+          li.style.justifyContent = 'space-between';
+          li.style.gap = '8px';
+          li.innerHTML = '<div><div style="font-weight:800">'+ r.name +'</div>'+
+                         '<div class="muted" style="font-size:.85rem">'+ r.demand +' wk • '+ money(r.revenue) +' • '+ money(r.profit) +'</div>'+
+                         '</div>'+
+                         '<div class="muted" style="font-size:.8rem">'+ (r.marginPct!=null? Math.round(r.marginPct*100)+'%':'—') +'</div>';
+          listEl.appendChild(li);
+        });
+
+        // Totals
+        
+        revVal.textContent = money(totalRevenue);
+        profVal.textContent = money(totalProfit);
+
+        // Visual scales for totals
+        var revPct = Math.max(0, Math.min(100, Math.round((totalRevenue/4000)*100))); // doubled range since totals
+        var profPct = Math.max(0, Math.min(100, Math.round((totalProfit/2000)*100)));
+        revMeter.style.width = revPct + '%';
+        profMeter.style.width = profPct + '%';
+
+        // Weighted average margin
+        var avgMargin = (marginWeightedDenom>0) ? Math.round((marginWeightedNumer/marginWeightedDenom)*100) : null;
+        if(avgMargin != null){
+          donutHost.innerHTML = donutSVG(avgMargin);
+          marginText.textContent = avgMargin + '%';
+        } else {
+          donutHost.innerHTML = '<div class="muted">Add Costs to see margin</div>';
+          marginText.textContent = '—';
+        }
+      }
+
+      function hookProfitPrediction(){
+        // Re-render when items change via existing add/remove hooks
+        var addBtn = document.getElementById('addItem');
+        if(addBtn && !addBtn._hookedAgg){
+          addBtn._hookedAgg = true;
+          addBtn.addEventListener('click', function(){ setTimeout(renderProfitPrediction, 0); });
+        }
+        // Remove buttons are dynamically bound in renderItemsTable; we also trigger renderProfitPrediction there.
+        // Also re-render on reload
+        setTimeout(renderProfitPrediction, 0);
+      }
+
+      (function initProfitAgg(){
+        var to3 = document.getElementById('to-3');
+        if(to3 && !to3._ppAggHook){
+          to3._ppAggHook = true;
+          to3.addEventListener('click', function(){
+            setTimeout(function(){ hookProfitPrediction(); renderProfitPrediction(); }, 0);
+          });
+        }
+        setTimeout(function(){ hookProfitPrediction(); renderProfitPrediction(); }, 0);
+      })();
+
+      // hydrate
+        try { ensureItemsState(); renderItemsTable(); renderAIItems(); renderProfitPrediction(); renderAIItemsBottom(); } catch(e) {}
+
+      try{
+        if(state.account){ document.getElementById('email').value=state.account.email||''; document.getElementById('phone').value=state.account.phone||''; document.getElementById('name').value=state.account.name||''; }
+        if(state.shop){
+          if(state.shop.logoData){ document.getElementById('logoPreview').innerHTML='<img alt="logo" src="'+state.shop.logoData+'"/>'; }
+          if(state.shop.shopName){ document.getElementById('shopName').value=state.shop.shopName; }
+          if(state.shop.category){
+            var opts=Array.from(document.getElementById('category').options).map(o=>o.value||o.text);
+            if(opts.includes(state.shop.category)){ document.getElementById('category').value=state.shop.category; }
+            else{ document.getElementById('category').value='Other'; document.getElementById('categoryOther').style.display='block'; document.getElementById('categoryOther').value=state.shop.category; }
+          }
+          if(state.shop.address){ document.getElementById('addr1').value=state.shop.address.addr1||''; document.getElementById('addr2').value=state.shop.address.addr2||''; document.getElementById('zip').value=state.shop.address.zip||''; }
+          if(state.shop.deliveryMethod){ var dm=document.getElementById('deliveryMethod'); if(dm){ dm.value=state.shop.deliveryMethod; } }
+        }
+      }catch(e){}
+    });
+  </script>
+<!-- Sample Label Modal -->
+<div aria-hidden="true" id="gg-label-modal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:1000;">
+<div aria-modal="true" id="gg-label-card" role="dialog" style="width:min(520px,92vw);background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #eef2f7;">
+<strong>Sample Label</strong>
+<button aria-label="Close" id="gg-label-close" style="background:transparent;border:none;font-size:20px;line-height:1;cursor:pointer;">×</button>
+</div>
+<div id="gg-label-content" style="padding:16px;">
+<!-- populated by JS -->
+</div>
+</div>
+</div>
+<!-- Hover Sample Label tooltip -->
+<div id="gg-label-hover" style="position:fixed;display:none;z-index:1100;pointer-events:none;">
+<div id="gg-label-hover-card" style="width:320px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+<strong style="font-size:14px">Sample Label</strong>
+<span style="font-size:12px;color:#6b7280">Texas (example)</span>
+</div>
+<div id="gg-label-hover-content" style="font-size:12px;line-height:1.35"></div>
+<div style="margin-top:8px;font-size:10px;color:#6b7280;display:flex;justify-content:space-between;align-items:center">
+<span>Example only — not legal advice</span>
+<span style="font-weight:700">GarageGoods</span>
+</div>
+</div>
+</div>
+<script>
+// GG Step 3 Add Items — prettier label styling (hover + modal)
+(function(){
+  var addBtn = document.getElementById('add-item-btn');
+  var list = document.getElementById('item-list');
+  if(!addBtn || !list) return;
+
+  // Field refs (existing inputs on Step 3)
+  var $name = document.getElementById('itemName');
+  var $cost = document.getElementById('itemCost');
+  var $price = document.getElementById('itemPrice');
+  var $ing = document.getElementById('itemIngredients') || document.getElementById('ingredients');
+  var $img = document.getElementById('itemImage');
+
+  function money(v){
+    var n = parseFloat(v);
+    if (isNaN(n)) return '';
+    return '$' + n.toFixed(2);
+  }
+  function pct(n){ return (n*100).toFixed(0) + '%'; }
+
+  var MEAT_TERMS = ['beef','pork','chicken','turkey','lamb','veal','duck','goat','venison','bison','mutton','rabbit','goose','meat','quail','ham'];
+  var MILK_EGGS = ['milk','egg','eggs'];
+  var GLUTEN_TERMS = ['wheat','rye','triticale','oats'];
+  var HIGH_CARB_TERMS = ['sugar','glucose','fructose','sucrose','corn syrup','molasses','flour','maida','atta','wheat','oats','rice','noodle','pasta','bread','potato','starch','cornstarch','tortilla'];
+
+  function containsAny(txt, terms){
+    txt = (txt || '').toLowerCase();
+    return terms.some(function(t){ return txt.indexOf(t) !== -1; });
+  }
+
+  function classifyDiet(ingredientsRaw){
+    var txt = (ingredientsRaw || '').toLowerCase();
+    var hasMeat = containsAny(txt, MEAT_TERMS);
+    var hasMilkEggs = containsAny(txt, MILK_EGGS);
+    var hasGluten = containsAny(txt, GLUTEN_TERMS);
+    var highCarb = containsAny(txt, HIGH_CARB_TERMS);
+
+    var showVegan = !hasMeat && !hasMilkEggs;
+    var showVegetarian = !hasMeat;
+    if (hasMeat){ showVegan = false; showVegetarian = false; }
+    else if (hasMilkEggs){ showVegan = false; }
+
+    var showGlutenFree = !hasGluten;
+    var showKeto = !highCarb;
+    return { showVegan, showVegetarian, showGlutenFree, showKeto, hasMilk: containsAny(txt,['milk']), hasEggs: containsAny(txt,['egg','eggs']), hasGluten };
+  }
+
+  // Pull shop name from Step 2 (do not modify Step 2)
+  function getShopName(){
+    var el = document.getElementById('shopName');
+    return el && el.value ? el.value.trim() : 'Your Shop';
+  }
+
+  // ---------- Hover label ----------
+  var hover = document.getElementById('gg-label-hover');
+  var hoverContent = document.getElementById('gg-label-hover-content');
+
+  function buildDietBadges(diets){
+    var bits = [];
+    if (diets.showVegan) bits.push('<span class="gg-badge">🍃 Vegan</span>');
+    if (diets.showVegetarian) bits.push('<span class="gg-badge">🥦 Vegetarian</span>');
+    if (diets.showKeto) bits.push('<span class="gg-badge">⌖ Keto</span>');
+    if (diets.showGlutenFree) bits.push('<span class="gg-badge">GF Gluten‑free</span>');
+    return bits.join('');
+  }
+
+  function buildLabelHTML(item){
+    var diets = classifyDiet(item.ingredients || '');
+    var ing = (item.ingredients || '').trim().replace(/\s*,\s*/g, ', ');
+    var shop = getShopName();
+    var price = item.price ? money(item.price) : '';
+
+    return [
+      '<div class="gg-label">',
+      '  <div class="gg-card">',
+      '    <div class="gg-head">',
+      '      <div class="gg-brand"><span class="gg-dot"></span><span>GarageGoods</span></div>',
+      '      <div class="gg-meta">Texas sample label</div>',
+      '    </div>',
+      '    <div class="gg-body">',
+      '      <div class="gg-row">',
+      '        <div>',
+      '          <div class="gg-title gg-caveat-title">'+(item.name || 'Product')+'</div>',
+      '          <div class="gg-sub">Shop: '+shop+'</div>',
+      '        </div>',
+      '        <div class="gg-price">'+price+'</div>',
+      '      </div>',
+      '      <div class="gg-sep"></div>',
+      '      <div class="gg-sub"><strong>Ingredients:</strong> '+(ing || '—')+'</div>',
+      '      <div style="height:6px"></div>',
+      '      <div class="gg-sub"><strong>Allergens:</strong> ' + (function(){var a=[]; if(diets.hasMilk)a.push('Milk'); if(diets.hasEggs)a.push('Eggs'); if(diets.hasGluten)a.push('Gluten'); return a.length?a.join(', '):'None';})() + '</div>',
+      '      <div style="height:6px"></div>',
+      '      <div class="gg-badges">'+ buildDietBadges(diets) +'</div>',
+      '    </div>',
+      '    <div class="gg-foot">',
+      '      <span>Example only — HOA friendly layout</span>',
+      '      <strong>GarageGoods</strong>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+  }
+
+  function showHoverLabel(item, x, y){
+    hoverContent.innerHTML = buildLabelHTML(item);
+    hover.style.display = 'block';
+    var pad = 12;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var el = document.getElementById('gg-label-hover-card');
+    var w = el ? el.offsetWidth : 320, h = el ? el.offsetHeight : 220;
+    var left = Math.min(Math.max(x + pad, pad), vw - w - pad);
+    var top = Math.min(Math.max(y + pad, pad), vh - h - pad);
+    document.getElementById('gg-label-hover').style.left = left+'px';
+    document.getElementById('gg-label-hover').style.top = top+'px';
+  }
+  function hideHoverLabel(){ hover.style.display = 'none'; }
+
+  // ---------- Modal label (click) ----------
+  var modal = document.getElementById('gg-label-modal');
+  var modalClose = document.getElementById('gg-label-close');
+  var modalContent = document.getElementById('gg-label-content');
+
+  function openLabel(item){
+    modalContent.innerHTML = buildLabelHTML(item);
+    modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden','false');
+  }
+  function closeLabel(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); }
+  modalClose && modalClose.addEventListener('click', closeLabel);
+  modal && modal.addEventListener('click', function(e){ if(e.target === modal) closeLabel(); });
+
+  // ---------- Render list ----------
+  var items = [];
+  function render(){
+    var list = document.getElementById('item-list');
+    list.innerHTML = '';
+    items.forEach(function(item){
+      var li = document.createElement('li');
+      li.className = 'list-group-item';
+
+      var left = document.createElement('div');
+      var title = document.createElement('span');
+      title.className = 'name';
+      title.textContent = item.name || '(Untitled item)';
+      left.appendChild(title);
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      var metaText = [];
+      if (item.price) metaText.push('Price ' + money(item.price));
+      if (item.cost) metaText.push('Cost ' + money(item.cost));
+      meta.textContent = metaText.join('  •  ');
+      left.appendChild(document.createElement('br'));
+      left.appendChild(meta);
+
+      var chips = document.createElement('div');
+      if (item.ingredients) {
+        var ingChip = document.createElement('span');
+        ingChip.className = 'badge-chip';
+        var ingCount = (item.ingredients.match(/,|\n/g) || []).length + (item.ingredients.trim()?1:0);
+        ingChip.textContent = ingCount + ' ingredient' + (parseInt(ingCount,10)===1?'':'s');
+        chips.appendChild(ingChip);
+      }
+      if (item.thumbnail) {
+        var imgChip = document.createElement('span');
+        imgChip.className = 'badge-chip';
+        imgChip.textContent = 'Image added';
+        chips.appendChild(imgChip);
+      }
+
+      // Profit margin chip
+      var marginChip = document.createElement('span');
+      var price = parseFloat(item.price||'0');
+      var cost  = parseFloat(item.cost||'0');
+      var margin = (price>0) ? (price - cost) / price : null;
+      marginChip.className = (isFinite(margin) && margin < 0) ? 'chip warn' : 'chip margin';
+      if (isFinite(margin)){
+        if (margin >= 0){
+          marginChip.innerHTML = '<span class="sym">💹</span><span>' + pct(margin) + ' margin</span>';
+        } else {
+          marginChip.innerHTML = '<span class="sym">⚠️</span><span>Negative margin</span>';
+        }
+      } else {
+        marginChip.innerHTML = '<span class="sym">ℹ️</span><span>Margin n/a</span>';
+      }
+
+      // Right column actions
+      var rightBox = document.createElement('div');
+      rightBox.style.display='flex'; rightBox.style.flexDirection='column'; rightBox.style.alignItems='flex-end'; rightBox.style.gap='.35rem';
+      rightBox.appendChild(chips);
+      rightBox.appendChild(marginChip);
+
+      var actions = document.createElement('div');
+      actions.className = 'item-actions';
+      var labelBtn = document.createElement('button');
+      labelBtn.type = 'button';
+      labelBtn.className = 'btn-link';
+      labelBtn.textContent = 'Show sample Label';
+      labelBtn.addEventListener('click', function(){ openLabel(item); });
+      labelBtn.addEventListener('mouseenter', function(ev){ showHoverLabel(item, ev.clientX, ev.clientY); });
+      labelBtn.addEventListener('mousemove', function(ev){ showHoverLabel(item, ev.clientX, ev.clientY); });
+      labelBtn.addEventListener('mouseleave', hideHoverLabel);
+      actions.appendChild(labelBtn);
+      rightBox.appendChild(actions);
+
+      // Assemble
+      li.appendChild(left);
+      li.appendChild(rightBox);
+
+      // Dietary chips row
+      var dietFlags = classifyDiet(item.ingredients || '');
+      var dietRow = document.createElement('div');
+      dietRow.style.gridColumn = '1 / -1';
+      dietRow.style.marginTop = '.35rem';
+
+      var dietWrap = document.createElement('div');
+      dietWrap.className = 'diet-chips';
+
+      function mkChip(label, sym){
+        var el = document.createElement('span');
+        el.className = 'chip';
+        el.innerHTML = '<span class="sym">'+sym+'</span><span>'+label+'</span>';
+        return el;
+      }
+      if(dietFlags.showVegan){ dietWrap.appendChild(mkChip('Vegan','🍃')); }
+      if(dietFlags.showVegetarian){ dietWrap.appendChild(mkChip('Vegetarian','🥦')); }
+      if(dietFlags.showKeto){ dietWrap.appendChild(mkChip('Keto','⌖')); }
+      if(dietFlags.showGlutenFree){ dietWrap.appendChild(mkChip('Gluten‑free','GF')); }
+
+      dietRow.appendChild(dietWrap);
+
+      var remove = document.createElement('button');
+      remove.className = 'remove';
+      remove.setAttribute('aria-label','Remove item');
+      remove.textContent = '×';
+      remove.addEventListener('click', function(){
+        var idx = window.__gg_step3_items__.indexOf(item);
+        if (idx > -1) window.__gg_step3_items__.splice(idx, 1);
+        render();
+      });
+
+      li.appendChild(remove);
+      li.appendChild(dietRow);
+
+      list.appendChild(li);
+    });
+  }
+
+  // Items store + add handler (preserve prior behavior)
+  window.__gg_step3_items__ = window.__gg_step3_items__ || [];
+  var items = window.__gg_step3_items__;
+
+  addBtn.addEventListener('click', function(){
+    var name = ($name && $name.value || '').trim();
+    var cost = ($cost && $cost.value || '').trim();
+    var price = ($price && $price.value || '').trim();
+    var ing = ($ing && $ing.value || '').trim();
+    var file = ($img && $img.files && $img.files[0]) ? $img.files[0] : null;
+    if(!name){
+      alert('Please enter an Item name first.');
+      $name && $name.focus();
+      return;
+    }
+    items.push({ name: name, cost: cost, price: price, ingredients: ing, thumbnail: !!file });
+    render();
+    if ($name) $name.value='';
+    if ($cost) $cost.value='';
+    if ($price) $price.value='';
+  });
+
+  // Initial render if any pre-existing items
+  render();
+})();
+</script>
+<script>
+// GG Step 3 — AI prediction (pretty + extended KPIs + dynamic Game Plan)
+(function(){
+  var runBtn = document.getElementById('gg-ai-run');
+  var out = document.getElementById('gg-ai-output');
+  if(!runBtn || !out) return;
+
+  function money(n){ var v=parseFloat(n); if(isNaN(v)) return '$0.00'; return '$'+v.toFixed(2); }
+  function pct(n){ return (n*100).toFixed(0)+'%'; }
+  function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+
+  // Weekly order prediction heuristic
+  function estimateOrdersPerWeek(price, cost){
+    var m = (price>0) ? clamp01((price - cost) / price) : 0;
+    return Math.round(4 + 16 * m);
+  }
+
+  function summarize(){
+    var items=(window.__gg_step3_items__||[]).slice();
+    if(!items.length){ out.innerHTML='<em>No items yet. Add items above and re-run.</em>'; return; }
+
+    var total=items.length, validMargins=[], best=null, worst=null;
+    var totalOrders = 0;
+    var totalProfit = 0;
+
+    items.forEach(function(it){
+      var price=parseFloat(it.price||'NaN'), cost=parseFloat(it.cost||'NaN');
+      if(isFinite(price)&&price>0&&isFinite(cost)){
+        var m=(price-cost)/price;
+        validMargins.push(m);
+        if(best==null||m>best.m){ best={name:it.name||'(Untitled)', m:m, price:price, cost:cost}; }
+        if(worst==null||m<worst.m){ worst={name:it.name||'(Untitled)', m:m, price:price, cost:cost}; }
+        var ow = estimateOrdersPerWeek(price, cost);
+        totalOrders += ow;
+        totalProfit += ow * (price - cost);
+      }
+    });
+
+    var avg=validMargins.length?(validMargins.reduce((a,b)=>a+b,0)/validMargins.length):null;
+    var avgPct = avg==null ? 0 : clamp01(avg);
+
+    // Suggestions (lightweight)
+    var suggests = [];
+    function containsAny(txt, list){ txt=(txt||'').toLowerCase(); return list.some(function(t){ return txt.indexOf(t)!==-1; }); }
+    var MEAT_TERMS = ['beef','pork','chicken','turkey','lamb','veal','duck','goat','venison','bison','mutton','rabbit','goose','meat','quail','ham'];
+    var MILK_EGGS = ['milk','egg','eggs'];
+    var GLUTEN_TERMS = ['wheat','rye','triticale','oats'];
+    var hasAnyVegan=false, hasAnyVegetarian=false, hasAnyGF=false, hasAnyKeto=false;
+    items.forEach(function(it){
+      var txt=(it.ingredients||'').toLowerCase();
+      var hasMeat=containsAny(txt,MEAT_TERMS);
+      var hasMilkEggs=containsAny(txt,MILK_EGGS);
+      var hasGluten=containsAny(txt,GLUTEN_TERMS);
+      var showVegan=(!hasMeat && !hasMilkEggs);
+      var showVegetarian=!hasMeat;
+      var showGF=!hasGluten;
+      var HIGH_CARB_TERMS = ['sugar','glucose','fructose','sucrose','corn syrup','molasses','flour','maida','atta','wheat','oats','rice','noodle','pasta','bread','potato','starch','cornstarch','tortilla'];
+      var showKeto=!containsAny(txt,HIGH_CARB_TERMS);
+      hasAnyVegan = hasAnyVegan || showVegan;
+      hasAnyVegetarian = hasAnyVegetarian || showVegetarian;
+      hasAnyGF = hasAnyGF || showGF;
+      hasAnyKeto = hasAnyKeto || showKeto;
+    });
+    if(!hasAnyVegan) suggests.push('Add at least one Vegan option to capture plant-based demand.');
+    if(!hasAnyGF) suggests.push('Consider a Gluten‑free item for allergic/sensitive customers.');
+    if(avg!=null && avg<0.35) suggests.push('Improve margins by resizing portions or adjusting pricing.');
+    if(total >= 5) suggests.push('Run a bundle/variety pack featuring the top performer.');
+    if(!suggests.length) suggests.push('Test limited-time flavors to spark repeat orders.');
+
+    var lines=[];
+    lines.push('<div class="gg-ai-grid">');
+    lines.push('  <div class="gg-ai-stat"><div class="k">Items analyzed</div><div class="v">'+ total +'</div></div>');
+    lines.push('  <div class="gg-ai-stat"><div class="k">Avg margin</div><div class="v">'+ (avg==null?'—':pct(avg)) +'</div><div class="gg-ai-meter"><span style="width:'+ (avgPct*100).toFixed(0) +'%"></span></div></div>');
+    lines.push('  <div class="gg-ai-stat"><div class="k">Range</div><div class="v">'+ (validMargins.length? (pct(Math.min.apply(null,validMargins))+' — '+pct(Math.max.apply(null,validMargins))):'—') +'</div></div>');
+    lines.push('  <div class="gg-ai-stat"><div class="k">Expected orders / week</div><div class="v">'+ totalOrders +'</div></div>');
+    lines.push('  <div class="gg-ai-stat"><div class="k">Expected profit / week</div><div class="v">'+ money(totalProfit) +'</div></div>');
+    lines.push('</div>');
+
+    if (best){
+      lines.push('<div class="gg-ai-hero" style="margin-top:12px">');
+      lines.push('  <div style="font-size:22px">🏆</div>');
+      lines.push('  <div>');
+      lines.push('    <div style="font-weight:800;margin-bottom:2px">Top predicted performer</div>');
+      lines.push('    <div><strong>'+ best.name +'</strong> with est. margin <strong>'+ pct(best.m) +'</strong> (Cost '+ money(best.cost) +' · Price '+ money(best.price) +')</div>');
+      lines.push('    <div style="margin-top:6px" class="tag">Suggestion: feature this item in promos</div>');
+      lines.push('  </div>');
+      lines.push('</div>');
+    }
+    if (worst){
+      lines.push('<div class="gg-ai-hero" style="margin-top:10px; border-style:solid; background:#fffdf8">');
+      lines.push('  <div style="font-size:22px">🩹</div>');
+      lines.push('  <div>');
+      lines.push('    <div style="font-weight:800;margin-bottom:2px">At-risk item</div>');
+      lines.push('    <div><strong>'+ worst.name +'</strong> margin is about <strong>'+ pct(worst.m) +'</strong>. Consider tweaking price/cost.</div>');
+      lines.push('  </div>');
+      lines.push('</div>');
+    }
+
+    // More suggested items
+    lines.push('<div style="margin-top:12px;border-top:1px solid #eef2f7;padding-top:10px;">');
+    lines.push('<div style="font-weight:800;margin-bottom:6px">More suggested items</div>');
+    lines.push('<ul style="margin:0 0 0 1.1rem">');
+    suggests.slice(0,3).forEach(function(s){ lines.push('<li>'+ s +'</li>'); });
+    lines.push('</ul>');
+    lines.push('</div>');
+
+    // ---------- Dynamic Game Plan ----------
+    // Hours per week derived from expected orders (prep/pack/ops).
+    // Assumptions: ~0.5 hr per order across prep + packaging + admin.
+    var hours = Math.round(totalOrders * 0.5);
+    var startNote = '';
+    if (totalOrders <= 10) startNote = 'Expect a slow start. Focus on local awareness & sampling.';
+    else if (totalOrders <= 25) startNote = 'Healthy early demand. Keep promoting your top performer.';
+    else startNote = 'Strong demand expected. Plan batching & pickup windows.';
+
+    var improveTips = [];
+    if (avg!=null && avg < 0.4) improveTips.push('Tune portion size or price to target 40–60% margin.');
+    if (!hasAnyVegan) improveTips.push('Add a plant-based item to broaden appeal.');
+    if (!hasAnyGF) improveTips.push('Offer one certified Gluten‑free option.');
+    improveTips.push('Batch prep similar items to reduce total hours.');
+    improveTips.push('Promote top performer 2–3x/week on socials.');
+
+    lines.push('<div class="gg-ai-hero" style="margin-top:12px; background:#f8fffb">');
+    lines.push('  <div style="font-size:22px">🗺️</div>');
+    lines.push('  <div>');
+    lines.push('    <div style="font-weight:800;margin-bottom:4px">Game Plan</div>');
+    lines.push('    <div class="tag" style="margin-bottom:6px">⏰ Hours/week: <strong>'+ hours +'</strong></div>');
+    lines.push('    <div style="margin:.25rem 0"><strong>Start:</strong> '+ startNote +'</div>');
+    lines.push('    <div style="margin:.25rem 0"><strong>Keep improving:</strong></div>');
+    lines.push('    <ul style="margin:.25rem 0 0 1.1rem">');
+    improveTips.slice(0,4).forEach(function(t){ lines.push('      <li>'+ t +'</li>'); });
+    lines.push('    </ul>');
+    lines.push('  </div>');
+    lines.push('</div>');
+
+    out.innerHTML = lines.join('');
+  }
+
+  runBtn.addEventListener('click', summarize);
+})();
+</script>
+<section class="card" id="step-4" style="display:none;">
+<div class="card-head"><h2 class="title">Step 4 — HOA fuss buster</h2></div>
+<div class="body" >
+  <style>
+  /* Scoped styles for the visual Step 4 */
+  #step-4 .gg-grid{display:grid;grid-template-columns:1fr; margin: 0 auto;gap:14px}
+  #step-4 .gg-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  /* Keep visual widgets minimal and brand-agnostic so they inherit global gg- styles */
+  /* Compliance tiles */
+  #step-4 .tiles{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+  #step-4 .tile{border:1px solid #e6ebf2; border-radius:12px; padding:10px; display:flex; gap:8px; align-items:center; cursor:pointer; background:#fff}
+  #step-4 .tile.active{border-color:#baf0e9;background:#f8fffe; box-shadow:0 0 0 3px rgba(23,190,187,.10) inset}
+  #step-4 .tile .ico{font-size:20px}
+  #step-4 .tile h4{margin:0;font-size:13px}
+  #step-4 .tile .check{margin-left:auto; width:18px;height:18px;border-radius:50%;border:2px solid #b8dedd;display:flex;align-items:center;justify-content:center;font-size:14px}
+  #step-4 .tile.active .check{background:#ecfeff;border-color:#bff0ef}
+  /* Week strip */
+  #step-4 .week{display:grid; grid-template-columns:repeat(7,1fr); gap:8px}
+  #step-4 .day{border:1px dashed #e6ebf2; border-radius:12px; padding:8px; background:#fff}
+  #step-4 .day h5{margin:0 0 6px 0; font-size:12px; opacity:.75}
+  #step-4 .slots{display:grid; grid-template-columns:repeat(6,1fr); gap:6px}
+  #step-4 .slot{height:20px; border-radius:8px; border:1px solid #e6ebf2; background:#f9fafb; cursor:pointer; font-size:10px; display:flex; align-items:center; justify-content:center; user-select:none}
+  #step-4 .slot.active{background:#e6fffb;border-color:#bff0ef;font-weight:700}
+  /* Meter */
+  
+  
+  
+  /* Objection cards */
+  #step-4 .objections{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+  #step-4 .obj{border:1px solid #e6ebf2; border-radius:12px; background:#fff; padding:10px; transition:.2s}
+  #step-4 .obj:hover{box-shadow:0 10px 20px rgba(2,6,23,.05)}
+  #step-4 .obj .title{display:flex;gap:8px;align-items:center}
+  #step-4 .obj .title .emoji{font-size:18px}
+  #step-4 .obj .title h4{margin:0;font-size:14px}
+  #step-4 .obj .quick{font-size:12px; opacity:.75; margin-top:4px}
+  #step-4 .obj .expand{margin-top:8px; display:none}
+  #step-4 .obj.active .expand{display:block}
+  /* Stationery letter */
+  #step-4 .letter{background:#fff; border:1px solid #e6ebf2; border-radius:12px; overflow:hidden}
+  #step-4 .stationery{background:repeating-linear-gradient(180deg, #ffffff, #ffffff 26px, #f7fafc 26px, #f7fafc 52px); padding:14px; min-height:220px}
+  #step-4 .stationery .title{font-size:26px; margin:0 0 6px 0}
+  @media (max-width:980px){ #step-4 .gg-grid{grid-template-columns:1fr; margin: 0 auto; 
+    margin: 0 auto; 
+    padding-left: 16px; 
+    padding-right: 16px;
+  }
+
+  /* Narrow, centered stack for Step 4 cards to match previous pages */
+  #step-4 .center-stack{ max-width: 980px; margin: 0 auto; }
+  #step-4 .center-stack .gg-card{ margin-left:auto; margin-right:auto; }
+  @media (max-width: 900px){
+    #step-4 .center-stack{ max-width: 980px; }
+  }
+</style>
+
+  <div class="gg-grid">
+    <!-- LEFT: profile + compliance + pickup plan -->
+    <div>
+      <div class="center-stack"><!-- HOA profile (keep original IDs) -->
+      <div class="gg-card">
+        <div class="gg-card-head">HOA profile</div>
+        <div class="gg-card-body">
+          <div class="gg-row">
+            <div class="gg-field">
+              <label class="gg-label">HOA name</label>
+              <input class="gg-input" id="hoaName" placeholder="e.g., Lakeside Meadows HOA">
+            </div>
+            <div class="gg-field">
+              <label class="gg-label">Primary contact</label>
+              <input class="gg-input" id="hoaContact" placeholder="e.g., board@lakesidemeadows.org">
+            </div>
+          </div>
+          <div class="gg-row">
+            <div class="gg-field">
+              <label class="gg-label">Rules link (optional)</label>
+              <input class="gg-input" id="hoaRulesLink" placeholder="Paste your HOA rules URL">
+            </div>
+            <div class="gg-field">
+              <label class="gg-label">Next meeting date</label>
+              <input class="gg-input" id="hoaMeeting" placeholder="e.g., Nov 12, 7pm">
+            </div>
+          </div>
+          <div class="muted">We’ll pull these into your letter and plan.</div>
+        </div>
+      </div>
+
+      <!-- Compliance checklist as tiles (keeps #hoa-checklist as a hidden mirror for backward compatibility) -->
+      <div class="gg-card">
+        <div class="gg-card-head">Compliance checklist</div>
+        <div class="gg-card-body">
+          <div class="tiles" id="ggComplyTiles">
+            <div class="tile" data-key="labels"><div class="ico">🏷️</div><div><h4>Food labels</h4><div class="muted">Ingredients & allergens</div></div><div class="check">✓</div></div>
+            <div class="tile" data-key="pickup"><div class="ico">🕒</div><div><h4>Pickup windows</h4><div class="muted">Staggered 10–15 min</div></div><div class="check">✓</div></div>
+            <div class="tile" data-key="signage"><div class="ico">🪧</div><div><h4>Temporary signage</h4><div class="muted">Tabletop only</div></div><div class="check">✓</div></div>
+            <div class="tile" data-key="traffic"><div class="ico">🚗</div><div><h4>Traffic plan</h4><div class="muted">No visible queue</div></div><div class="check">✓</div></div>
+            <div class="tile" data-key="noise"><div class="ico">🔇</div><div><h4>Quiet hours</h4><div class="muted">No amplified sound</div></div><div class="check">✓</div></div>
+            <div class="tile" data-key="packaging"><div class="ico">📦</div><div><h4>Sealed packaging</h4><div class="muted">Clean & tamper‑evident</div></div><div class="check">✓</div></div>
+          </div>
+          <ul id="hoa-checklist" style="display:none"></ul>
+        </div>
+      </div>
+</div>
+            <div class="muted" id="ggMeterDesc" style="margin-top:4px">Staggering reduces driveway overlap by ~35%.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: signage + objections + letter -->
+    <div>
+      <div class="center-stack"><!-- Signage mock -->
+      <div class="gg-card">
+        <div class="gg-card-head">Signage mock</div>
+        <div class="gg-card-body">
+          <div class="gg-row">
+            <div class="gg-field">
+              <label class="gg-label">Style</label>
+              <select id="signStyle" class="gg-input">
+                <option value="classic">Classic</option>
+                <option value="ribbon">Ribbon</option>
+                <option value="chalk">Chalkboard</option>
+              
+                <option value="poster">Poster</option>
+                <option value="minimal">Minimal</option>
+                <option value="stripe">Stripe</option>
+                <option value="sunset">Sunset</option>
+              </select>
+            </div>
+            <div class="gg-field">
+              <label class="gg-label">Logo</label>
+              <select id="signLogo" class="gg-input">
+                <option value="initials">Shop initials</option>
+                <option value="none">None</option>
+              
+                <option value="square">Square monogram</option>
+                <option value="shield">Shield</option>
+                <option value="starburst">Starburst</option>
+                <option value="chef">Chef hat</option>
+                <option value="cupcake">Cupcake</option>
+              </select>
+            </div>
+        
+            <div class="gg-field">
+              <label class="gg-label">Shop name <span class="muted">(auto from Step 2)</span></label>
+              <input id="signShopName" class="gg-input" readonly placeholder="Your shop name">
+            </div>
+            <div class="gg-field">
+              <label class="gg-label">Owner name <span class="muted">(auto from Step 1)</span></label>
+              <input id="signOwnerName" class="gg-input" readonly placeholder="Owner full name">
+            </div>
+    
+            <div class="gg-field">
+              <label class="gg-label">Pickup window</label>
+              <input id="signWindow" class="gg-input" placeholder="e.g., 6:00–7:00 pm">
+            </div>
+            <div class="gg-field">
+              <label class="gg-label">Contact note</label>
+              <input id="signContact" class="gg-input" placeholder="Text on arrival: (555) 123‑4567">
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+            <button class="btn btn-primary" id="renderSign">Render</button>
+            <button class="btn btn-secondary" id="downloadSign">Download PNG</button>
+          </div>
+          <div style="margin-top:10px; border:1px solid #e6ebf2; border-radius:12px; padding:8px; background:#fff">
+            <canvas id="signCanvas" width="560" height="300" style="max-width:100%"></canvas>
+          </div>
+        </div>
+      </div>
+
+
+<script>
+// Step4 signage — more styles & logo variants
+(function(){
+  if (window.__GG_STEP4_SIGNAGE_HOOKED_V3__) return;
+  window.__GG_STEP4_SIGNAGE_HOOKED_V3__ = true;
+
+  function getVals(){
+    var shopDom = document.getElementById('shopName');
+    var ownerDom = document.getElementById('name');
+    var shop = (shopDom && shopDom.value.trim()) || localStorage.getItem('gg_shop_name') || localStorage.getItem('shopName') || 'Your Shop';
+    var owner = (ownerDom && ownerDom.value.trim()) || localStorage.getItem('gg_owner_name') || localStorage.getItem('ownerName') || localStorage.getItem('fullName') || 'Owner';
+    var win = (document.getElementById('signWindow') && document.getElementById('signWindow').value.trim()) || '6:00–7:00 pm';
+    var contact = (document.getElementById('signContact') && document.getElementById('signContact').value.trim()) || 'Text on arrival';
+    var style = (document.getElementById('signStyle') && document.getElementById('signStyle').value) || 'classic';
+    var logo = (document.getElementById('signLogo') && document.getElementById('signLogo').value) || 'initials';
+    return {shop, owner, win, contact, style, logo};
+  }
+
+  function roundedRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+  }
+
+  function drawLogo(ctx, x, y, type, text){
+    var initials = (text||'GG').split(/\s+/).map(s => s[0]||'').join('').slice(0,2).toUpperCase();
+    ctx.save();
+    if (type === 'initials'){
+      ctx.fillStyle = '#14b8a6';
+      ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 18px Inter, Arial';
+      var tw = ctx.measureText(initials).width;
+      ctx.fillText(initials, x - tw/2, y + 6);
+    } else if (type === 'square'){
+      ctx.fillStyle = '#0ea5a5';
+      roundedRect(ctx, x-26, y-26, 52, 52, 8); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 18px Inter, Arial';
+      var tw2 = ctx.measureText(initials).width;
+      ctx.fillText(initials, x - tw2/2, y + 6);
+    } else if (type === 'shield'){
+      ctx.fillStyle = '#17bebb';
+      ctx.beginPath();
+      ctx.moveTo(x, y-28); ctx.lineTo(x+24, y-14); ctx.lineTo(x+18, y+24); ctx.lineTo(x, y+30); ctx.lineTo(x-18, y+24); ctx.lineTo(x-24, y-14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 16px Inter, Arial';
+      var tw3 = ctx.measureText(initials).width;
+      ctx.fillText(initials, x - tw3/2, y + 6);
+    } else if (type === 'starburst'){
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      for (var i=0;i<12;i++){ 
+        var ang = (Math.PI*2/12)*i; 
+        var r = i%2==0 ? 28 : 18; 
+        ctx.lineTo(x + Math.cos(ang)*r, y + Math.sin(ang)*r); 
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 16px Inter, Arial';
+      var tw4 = ctx.measureText(initials).width;
+      ctx.fillText(initials, x - tw4/2, y + 6);
+    } else if (type === 'chef'){
+      ctx.font = '26px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      ctx.fillText('👩‍🍳', x-13, y+10);
+    } else if (type === 'cupcake'){
+      ctx.font = '26px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      ctx.fillText('🧁', x-13, y+10);
+    } else {
+      // none
+    }
+    ctx.restore();
+  }
+
+  // STYLES
+  function drawClassic(ctx, v, c){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,c.width,c.height);
+    ctx.shadowColor = 'rgba(0,0,0,.10)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#ffffff'; roundedRect(ctx, 16, 16, c.width-32, c.height-32, 14); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    var grd = ctx.createLinearGradient(16, 16, c.width-16, 16);
+    grd.addColorStop(0, '#17bebb'); grd.addColorStop(1, '#11aab5');
+    ctx.fillStyle = grd; roundedRect(ctx, 16, 16, c.width-32, 58, 12); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = '700 26px Inter, Arial'; ctx.fillText(v.shop, 32, 55);
+    drawLogo(ctx, c.width-56, 44, v.logo, v.shop);
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '600 34px Caveat, cursive'; ctx.fillText('Pickups ' + v.win, 32, 116);
+    ctx.font = '500 16px Inter, Arial'; ctx.fillText('Owner: ' + v.owner, 32, 144); ctx.fillText('Contact: ' + v.contact, 32, 170);
+    ctx.font = '24px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ['🔔','📫','🔊','🚗'].forEach((ic,i)=>ctx.fillText(ic, 32+i*30, 200));
+  }
+  function drawRibbon(ctx, v, c){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,c.width,c.height);
+    ctx.shadowColor = 'rgba(0,0,0,.08)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#ffffff'; roundedRect(ctx, 18, 18, c.width-36, c.height-36, 14); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#17bebb'; ctx.beginPath(); ctx.moveTo(c.width-160, 18); ctx.lineTo(c.width-18, 18); ctx.lineTo(c.width-18, 76); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '700 14px Inter, Arial'; ctx.fillText('Pickups', c.width-150, 48);
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '800 26px Inter, Arial'; ctx.fillText(v.shop, 32, 58);
+    drawLogo(ctx, 64, c.height-64, v.logo, v.shop);
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '600 34px Caveat, cursive'; ctx.fillText(v.win, 32, 106);
+    ctx.font = '500 16px Inter, Arial'; ctx.fillText('Owner: ' + v.owner, 32, 140); ctx.fillText('Contact: ' + v.contact, 32, 166);
+  }
+  function drawChalk(ctx, v, c){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#1f3d2e'; roundedRect(ctx, 12, 12, c.width-24, c.height-24, 16); ctx.fill();
+    ctx.globalAlpha = 0.08; ctx.fillStyle = '#ffffff'; ctx.beginPath(); for (var i=0;i<40;i++){ ctx.arc(40+i*14, 40+(i%7)*6, 2, 0, Math.PI*2); } ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#f7f7f5'; ctx.font = '700 26px Inter, Arial'; ctx.fillText(v.shop, 28, 56);
+    ctx.font = '600 34px Caveat, cursive'; ctx.fillText('Pickups ' + v.win, 28, 104);
+    ctx.font = '500 16px Inter, Arial'; ctx.fillText('Owner: ' + v.owner, 28, 136); ctx.fillText('Contact: ' + v.contact, 28, 160);
+    ctx.font = '24px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.fillText('✨', c.width-60, 40); ctx.fillText('🍞', c.width-60, 72);
+  }
+  function drawPoster(ctx, v, c){
+    ctx.clearRect(0,0,c.width,c.height);
+    var g = ctx.createLinearGradient(0,0,0,c.height);
+    g.addColorStop(0,'#ecfeff'); g.addColorStop(1,'#f0fdf4');
+    ctx.fillStyle = g; roundedRect(ctx, 12, 12, c.width-24, c.height-24, 12); ctx.fill();
+    ctx.setLineDash([6,4]); ctx.strokeStyle = '#a7f3d0'; ctx.strokeRect(20,20,c.width-40,c.height-40); ctx.setLineDash([]);
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '800 28px Inter, Arial'; ctx.fillText(v.shop, 32, 60);
+    drawLogo(ctx, c.width-56, 44, v.logo, v.shop);
+    ctx.font = '600 36px Caveat, cursive'; ctx.fillText(v.win, 32, 108);
+    ctx.font = '500 16px Inter, Arial'; ctx.fillText('Owner: ' + v.owner, 32, 144); ctx.fillText('Contact: ' + v.contact, 32, 168);
+  }
+  function drawMinimal(ctx, v, c){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,c.width,c.height);
+    ctx.strokeStyle = '#d1fae5'; ctx.lineWidth = 2; roundedRect(ctx, 20, 20, c.width-40, c.height-40, 12); ctx.stroke();
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '700 22px Inter, Arial'; ctx.fillText(v.shop, 32, 54);
+    drawLogo(ctx, c.width-56, 44, v.logo, v.shop);
+    ctx.font = '600 32px Caveat, cursive'; ctx.fillText(v.win, 32, 100);
+    ctx.font = '500 15px Inter, Arial'; ctx.fillText('Owner: ' + v.owner, 32, 132); ctx.fillText('Contact: ' + v.contact, 32, 154);
+  }
+  function drawStripe(ctx, v, c){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#14b8a6'; ctx.fillRect(12, 30, c.width-24, 36);
+    ctx.fillStyle = '#0ea5a5'; ctx.fillRect(12, 66, c.width-24, 6);
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '800 26px Inter, Arial'; ctx.fillText(v.shop, 32, 56);
+    drawLogo(ctx, c.width-56, 48, v.logo, v.shop);
+    ctx.font = '600 34px Caveat, cursive'; ctx.fillText('Pickups ' + v.win, 32, 112);
+    ctx.font = '500 16px Inter, Arial'; ctx.fillText('Owner: ' + v.owner, 32, 144); ctx.fillText('Contact: ' + v.contact, 32, 168);
+  }
+  function drawSunset(ctx, v, c){
+    ctx.clearRect(0,0,c.width,c.height);
+    var g = ctx.createLinearGradient(0,0,0,c.height);
+    g.addColorStop(0,'#fef3c7'); g.addColorStop(0.5,'#fbcfe8'); g.addColorStop(1,'#cffafe');
+    ctx.fillStyle = g; roundedRect(ctx, 12, 12, c.width-24, c.height-24, 14); ctx.fill();
+    ctx.fillStyle = '#0e1b1b'; ctx.font = '800 26px Inter, Arial'; ctx.fillText(v.shop, 32, 58);
+    drawLogo(ctx, c.width-56, 48, v.logo, v.shop);
+    ctx.font = '600 34px Caveat, cursive'; ctx.fillText('Pickups ' + v.win, 32, 108);
+    ctx.font = '500 16px Inter, Arial'; ctx.fillText('Owner: ' + v.owner, 32, 140); ctx.fillText('Contact: ' + v.contact, 32, 164);
+  }
+
+  function drawSign(){
+    var v = getVals();
+    var c = document.getElementById('signCanvas'); if (!c) return;
+    var ctx = c.getContext('2d');
+    switch(v.style){
+      case 'ribbon': return drawRibbon(ctx, v, c);
+      case 'chalk': return drawChalk(ctx, v, c);
+      case 'poster': return drawPoster(ctx, v, c);
+      case 'minimal': return drawMinimal(ctx, v, c);
+      case 'stripe': return drawStripe(ctx, v, c);
+      case 'sunset': return drawSunset(ctx, v, c);
+      default: return drawClassic(ctx, v, c);
+    }
+  }
+
+  function hook(){
+    ['renderSign','downloadSign'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el || el.__gg_hooked) return;
+      if (id==='renderSign'){ el.addEventListener('click', drawSign); }
+      else {
+        el.addEventListener('click', function(){ drawSign(); var a = document.createElement('a'); a.href = document.getElementById('signCanvas').toDataURL('image/png'); a.download = 'GG_signage.png'; a.click(); });
+      }
+      el.__gg_hooked = true;
+    });
+    ['signStyle','signLogo','signWindow','signContact'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el && !el.__gg_hooked){ el.addEventListener('input', drawSign); el.__gg_hooked = true; }
+    });
+    var shopDom = document.getElementById('shopName'); var ownerDom = document.getElementById('name');
+    if (shopDom && !shopDom.__gg_sync){ shopDom.addEventListener('input', drawSign); shopDom.__gg_sync = true; }
+    if (ownerDom && !ownerDom.__gg_sync){ ownerDom.addEventListener('input', drawSign); ownerDom.__gg_sync = true; }
+    drawSign();
+  }
+
+  if (document.readyState !== 'loading') hook();
+  else document.addEventListener('DOMContentLoaded', hook);
+})();
+</script>
+
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var shopDom = document.getElementById('shopName');
+    var ownerDom = document.getElementById('name');
+    var shop = (shopDom && shopDom.value.trim()) || localStorage.getItem('gg_shop_name') || localStorage.getItem('shopName') || '';
+    var owner = (ownerDom && ownerDom.value.trim()) || localStorage.getItem('gg_owner_name') || localStorage.getItem('ownerName') || localStorage.getItem('fullName') || '';
+    if(document.getElementById('signShopName')) document.getElementById('signShopName').value = shop;
+    if(document.getElementById('signOwnerName')) document.getElementById('signOwnerName').value = owner;
+    // Keep signage inputs in sync if upstream changes
+    if (shopDom) shopDom.addEventListener('input', function(){ var v = shopDom.value; var el = document.getElementById('signShopName'); if(el){ el.value = v; } drawSign(); });
+    if (ownerDom) ownerDom.addEventListener('input', function(){ var v = ownerDom.value; var el = document.getElementById('signOwnerName'); if(el){ el.value = v; } drawSign(); });
+    drawSign();
+  }catch(e){}
+});
+</script>
+
+
+
+      </div>
+
+      <!-- Letter (reuse original IDs and buttons) -->
+      
+    <div class="gg-card">
+      <div class="gg-card-head">Objections & Replies</div>
+      <div class="gg-card-body">
+        <p class="muted" style="margin-top:-4px">Select objections to auto‑add friendly, HOA‑focused replies to your letter.</p>
+        <div class="objections" id="ggObjections"></div>
+        <div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end">
+          <button class="btn btn-secondary" id="gg-insert-selected">Insert selected replies</button>
+        </div>
+      </div>
+    </div>
+    <div class="gg-card">
+        <div class="gg-card-head">Letter to HOA</div>
+        <div class="gg-card-body">
+        <div class="gg-row" style="margin-bottom:8px">
+          <div class="gg-field" style="grid-column:1 / -1">
+            <label class="gg-label">Brief (1–2 sentences) for AI to expand</label>
+            <input id="hoa-brief-input" class="gg-input" placeholder="e.g., We’re a home bakery in Lakeside Meadows. Seeking permission for weekly pre‑order pickups, quiet, no signage.">
+          </div>
+        </div>
+        
+        <div class="gg-row" style="align-items:end; margin-top:-6px; margin-bottom:8px">
+          <div class="gg-field">
+            <label class="gg-label">Tone</label>
+            <select id="hoa-ai-tone" class="gg-input">
+              <option value="neutral" selected>Neutral</option>
+              <option value="warm">Warm & friendly</option>
+              <option value="formal">Formal</option>
+            </select>
+          </div>
+          <div class="gg-field">
+            <label class="gg-label">Length</label>
+            <select id="hoa-ai-length" class="gg-input">
+              <option value="short">Short</option>
+              <option value="medium" selected>Medium</option>
+              <option value="long">Long</option>
+            </select>
+          </div>
+          <div class="gg-field">
+            <label class="gg-label">Structure</label>
+            <select id="hoa-ai-structure" class="gg-input">
+              <option value="paragraphs" selected>Paragraphs</option>
+              <option value="bullets">Bullets + brief intro</option>
+            </select>
+          </div>
+          <div class="gg-field">
+            <button class="btn btn-primary" id="hoa-ai-draft">Smart draft</button>
+          </div>
+    <div class="gg-row" id="hoa-ai-advanced" style="display:none; margin-top:4px">
+      <div class="gg-field" style="grid-column:1 / span 2">
+        <label class="gg-label">API URL (optional)</label>
+        <input id="hoa-ai-url" class="gg-input" placeholder="https://your-endpoint.example.com/generate">
+      </div>
+      <div class="gg-field" style="grid-column:3 / span 1">
+        <label class="gg-label">API Key (optional)</label>
+        <input id="hoa-ai-key" class="gg-input" placeholder="Bearer ..." />
+      </div>
+      <div class="gg-field" style="grid-column:4 / span 1; display:flex; align-items:flex-end; justify-content:flex-end">
+        <button id="hoa-ai-test" class="btn btn-ghost" type="button">Test API</button>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; margin-top:6px">
+      <button id="hoa-ai-toggle-advanced" class="btn btn-ghost" type="button">Enable API</button>
+    </div>
+    
+        </div>
+        <div class="gg-field">
+            <label class="gg-label">API URL (if Custom)</label>
+            <input id="hoa-ai-url" disabled style="display:none" class="gg-input" placeholder="https://your-endpoint.example.com/generate">
+          </div>
+          <div class="gg-field">
+            <label class="gg-label">API Key (optional)</label>
+            <input id="hoa-ai-key" disabled style="display:none" class="gg-input" placeholder="Bearer ...">
+          </div>
+          <div class="gg-field">
+            <button class="btn btn-primary" id="hoa-ai-draft">Draft with AI</button>
+          </div>
+        </div>
+        
+          <div class="letter">
+            <div class="stationery">
+              <h4 class="title">Hello, HOA!</h4>
+              <div class="muted">This draft updates as you add tiles/plan/replies.</div>
+              
+<!-- Objections & Replies card -->
+<div class="gg-card" id="gg-objections-card">
+  <div class="gg-card-head">Objections & Replies</div>
+  <div class="gg-card-body">
+    <p class="muted" style="margin-top:-4px">
+      Select objections to auto-add HOA-friendly replies into your letter.
+    </p>
+    <div class="objections" id="ggObjections"></div>
+    <div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end">
+      <button class="btn" id="gg-insert-selected" type="button">Insert selected replies</button>
+    </div>
+  </div>
+</div>
+<textarea id="hoa-letter-output" class="gg-input" placeholder="Introduce your shop, summarize compliance tiles, pickup plan, and paste replies for any common objections…"></textarea>
+            </div>
+            <div style="display:flex; gap:8px; padding:10px; background:#f0fbfb; border-top:1px solid #e6ebf2">
+              <button class="btn btn-primary" id="hoa-generate-letter">Summarize plan into letter</button>
+              <button class="btn btn-secondary" id="gg-insert-selected">Insert selected replies</button>
+              <button class="btn btn-ghost" id="hoa-copy-letter">Copy letter</button>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+    
+    <!-- Step 4 Finish Actions -->
+    <div class="actions" style="margin-top:16px; display:flex; gap:12px; justify-content:space-between;">
+      <button class="btn ghost" id="step4-back" type="button">Back</button>
+      <button class="btn primary" id="step4-finish" type="button">Finish</button>
+    </div>
+  </div>
+
+  <script>
+  // Mirror existing IDs & behaviors where possible
+  (function(){
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+
+    // Shop name from earlier steps (if set)
+    try{
+      var shopName = localStorage.getItem('gg_shop_name') || localStorage.getItem('shopName') || '';
+      if (shopName) {
+        // used by signage render
+      }
+    }catch(e){}
+
+    // Compliance tiles → mirror to hidden #hoa-checklist for backward compatibility
+    const tiles = $('#ggComplyTiles');
+    const tileState = new Map();
+    tiles.querySelectorAll('.tile').forEach(t=>{
+      const key = t.dataset.key;
+      tileState.set(key,false);
+      t.addEventListener('click',()=>{
+        const v = !tileState.get(key);
+        tileState.set(key,v);
+        t.classList.toggle('active', v);
+        syncChecklist();
+        updateLetterHint();
+      });
+    });
+    function syncChecklist(){
+      const ul = $('#hoa-checklist');
+      ul.innerHTML = '';
+      Array.from(tileState.entries()).forEach(([k,v])=>{
+        if (v){
+          const li = document.createElement('li');
+          li.textContent = k;
+          ul.appendChild(li);
+        }
+      });
+    }
+
+    // Week slots + traffic
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const hours = ['4-5p','5-6p','6-7p','7-8p','8-9p','9-10p'];
+    const week = $('#ggWeek');
+    const slotState = {};
+    days.forEach((d,di)=>{
+      const dayEl = document.createElement('div');
+      dayEl.className = 'day';
+      dayEl.innerHTML = '<h5>'+d+'</h5>';
+      const slots = document.createElement('div'); slots.className='slots';
+      hours.forEach((h,hi)=>{
+        const key = di+'_'+hi;
+        const el = document.createElement('div');
+        el.className='slot'; el.textContent=h;
+        slotState[key]=false;
+        el.addEventListener('click',()=>{
+          slotState[key]=!slotState[key];
+          el.classList.toggle('active', slotState[key]);
+          calcTraffic();
+          updateLetterHint();
+        });
+        slots.appendChild(el);
+      });
+      dayEl.appendChild(slots);
+      week.appendChild(dayEl);
+    });
+    const needle = $('#ggNeedle');
+    const orders = $('#ggOrdersPerHour');
+    const stagger = $('#ggStagger');
+    const desc = $('#ggMeterDesc');
+    function activeSlots(){
+      return Object.entries(slotState).filter(([k,v])=>v).map(([k])=>k);
+    }
+    function calcTraffic(){
+      const slots = activeSlots().length;
+      const base = parseInt(orders.value||'0',10);
+      const stag = parseInt(stagger.value||'0',10)/100;
+      const score = Math.min(100, Math.max(0, (base*10) * (1 - 0.6*stag) * (slots? (4/Math.sqrt(slots)) : 4)));
+      const meter = document.querySelector('#step-4 .meter');
+      const left = (score/100)* (meter.clientWidth - 2);
+      needle.style.left = left + 'px';
+      desc.textContent = 'Staggering reduces driveway overlap by ~' + Math.round(stag*100*0.7) + '%. Active pickup windows: ' + slots + '.';
+    }
+    orders.addEventListener('input', calcTraffic);
+    stagger.addEventListener('input', calcTraffic);
+    window.addEventListener('resize', calcTraffic);
+    calcTraffic();
+
+    // Signage canvas
+    const canvas = document.getElementById('signCanvas');
+    const ctx = canvas.getContext('2d');
+    function drawSign(){
+      const name = (shopName || 'Your Shop');
+      const win = ($('#signWindow').value.trim() || '6:00–7:00 pm');
+      const contact = ($('#signContact').value.trim() || 'Text on arrival');
+      ctx.clearRect(0,0,canvas.width, canvas.height);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,canvas.width, canvas.height);
+      ctx.strokeStyle = '#cfeeee'; ctx.lineWidth = 3; ctx.strokeRect(12,12,canvas.width-24,canvas.height-24);
+      ctx.fillStyle = '#17bebb'; ctx.fillRect(12,12,canvas.width-24,50);
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 24px Inter, Arial'; ctx.fillText(name, 24, 46);
+      ctx.fillStyle = '#0e1b1b'; ctx.font = '600 32px Caveat, cursive'; ctx.fillText('Pickups ' + win, 24, 108);
+      ctx.font = '500 16px Inter, Arial'; ctx.fillText('Thanks for no idling/queuing — 10‑min time slots.', 24, 138);
+      ctx.fillText(contact, 24, 164);
+      ctx.font = '24px Segoe UI Emoji, Apple Color Emoji';
+      ['\ud83d\udd14','\ud83d\udecb\ufe0f','\ud83d\udd0a','\ud83d\ude97'].forEach((ic,i)=> ctx.fillText(ic, 24+i*30, 194));
+    }
+    document.getElementById('renderSign').addEventListener('click', drawSign);
+    document.getElementById('downloadSign').addEventListener('click', ()=>{
+      drawSign();
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'GG_signage.png';
+      a.click();
+    });
+    drawSign();
+
+    // Objections
+    const LIB = [
+      {emoji:'🚗', title:'Traffic & parking', quick:'“We’re worried about cars.”', reply:`We use 10‑minute pickup windows and cap simultaneous pickups. Orders are staggered and most are walk‑ups from neighbors. We also encourage curb courtesy (no blocking driveways) and offer door‑to‑door drop‑offs for seniors.`},
+      {emoji:'🔇', title:'Noise', quick:'“Will it be noisy?”', reply:`Our pickups happen during daytime/evening windows, no outdoor cooking, and no amplified sound. We post a quiet‑hours note on our sign and ask customers not to idle engines.`},
+      {emoji:'🧼', title:'Food safety', quick:'“Is it compliant?”', reply:`We provide ingredient + allergen labels on all items, use sealed packaging, and maintain clean prep surfaces. We follow the applicable cottage food rules and share our label template on request.`},
+      {emoji:'🪧', title:'Signage', quick:'“No permanent signs.”', reply:`We only use a removable tabletop sign during pickup windows. Nothing is posted permanently on the house exterior or yard.`},
+      {emoji:'♻️', title:'Waste & litter', quick:'“Packaging/litter concern.”', reply:`We use minimal, recyclable packaging and provide a small bin at the pickup table. We also encourage bring‑back containers for returning customers.`},
+      {emoji:'👀', title:'Visibility/queuing', quick:'“We don’t want lines.”', reply:`Pickups are scheduled, not first‑come. Customers arrive in assigned 10‑minute windows and we encourage text‑on‑arrival to prevent visible queues.`},
+    ];
+    const selected = new Set();
+    const list = $('#ggObjections');
+    LIB.forEach((it, idx)=>{
+      const el = document.createElement('div');
+      el.className='obj';
+      el.innerHTML = `
+        <div class="title"><div class="emoji">${it.emoji}</div><h4>${it.title}</h4></div>
+        <div class="quick">${it.quick}</div>
+        <div class="expand">
+          <div class="muted" style="font-size:13px;margin:6px 0 8px 0">${it.reply}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <button class="btn btn-secondary btn-insert">Insert to letter</button>
+            <button class="btn btn-ghost btn-select">Select</button>
+            <button class="btn btn-ghost btn-copy">Copy reply</button>
+          </div>
+        </div>`;
+      el.addEventListener('click', (e)=>{
+        if (!(e.target.classList.contains('btn') || e.target.closest('.btn'))) {
+          el.classList.toggle('active');
+        }
+      });
+      el.querySelector('.btn-insert').addEventListener('click',(e)=>{
+        e.stopPropagation();
+        insertText(it.reply + '\\n\\n');
+      });
+      el.querySelector('.btn-select').addEventListener('click',(e)=>{
+        e.stopPropagation();
+        if (selected.has(idx)) selected.delete(idx); else selected.add(idx);
+        e.target.textContent = selected.has(idx) ? 'Selected ✓' : 'Select';
+      });
+      el.querySelector('.btn-copy').addEventListener('click',(e)=>{
+        e.stopPropagation();
+        navigator.clipboard.writeText(it.reply);
+        e.target.textContent='Copied!';
+        setTimeout(()=>e.target.textContent='Copy reply',900);
+      });
+      list.appendChild(el);
+    });
+
+    function insertText(t){
+      var ta = document.getElementById('hoa-letter-output');
+      var start = ta.selectionStart || ta.value.length;
+      var end = ta.selectionEnd || ta.value.length;
+      ta.value = ta.value.slice(0,start) + t + ta.value.slice(end);
+      ta.focus();
+    }
+
+    // Build plan summary into letter (wire existing id #hoa-generate-letter)
+    function buildSummary(){
+      const chosen = Array.from(tileState.entries()).filter(([k,v])=>v).map(([k])=>k);
+      const daysPicked = new Set(activeSlots().map(k=> days[parseInt(k.split('_')[0],10)]));
+      const name = (shopName || 'our shop');
+      const intro = `Hello, HOA team —\\nI’m writing to introduce ${name}. We operate with scheduled pickups and neighbor‑friendly practices.\\n\\n`;
+      const planText = `Summary:\\n- Compliance: ${chosen.length? chosen.join(', '): '—'}.\\n- Pickup schedule: ${daysPicked.size? Array.from(daysPicked).join(', '): '—'} with ${activeSlots().length} active half‑hour windows.\\n- Traffic: ~${document.getElementById('ggOrdersPerHour').value}/hr, staggering ${document.getElementById('ggStagger').value}%.\\n`;
+      return intro + planText + '\\n';
+    }
+    document.getElementById('hoa-generate-letter').addEventListener('click', function(){
+      insertText(buildSummary());
+    });
+    document.getElementById('gg-insert-selected').addEventListener('click', function(){
+      const text = Array.from(selected).sort().map(i=>'- '+LIB[i].title+': '+LIB[i].reply).join('\\n\\n') + '\\n\\n';
+      if (text.trim().length) insertText(text);
+    });
+    document.getElementById('hoa-copy-letter').addEventListener('click', function(){
+      navigator.clipboard.writeText(document.getElementById('hoa-letter-output').value || '');
+      this.textContent='Copied!'; setTimeout(()=> this.textContent='Copy letter',900);
+    });
+
+    // Update letter hint when tiles/slots change
+    function updateLetterHint(){ /* no-op but keeps future hook */ }
+  })();
+  </script>
+</div>
+
+
+
+<script>
+// Step 4 — Objections library + selection + SMART ONLY (enhanced paraphrase/expansion)
+(function(){
+  if (window.__GG_OBJECTIONS_READY_V4__) return;
+  window.__GG_OBJECTIONS_READY_V4__ = true;
+
+  // --- Objections lib ---
+  const LIB = [
+    {emoji:'🚗', title:'Traffic & parking', reply:'We use short pickup windows and limit simultaneous pickups. Many customers are nearby and walk; we also discourage idling and remind drivers not to block driveways.'},
+    {emoji:'🔇', title:'Noise', reply:'No outdoor cooking or amplified sound; pickups occur during reasonable hours. We ask customers to keep voices low and avoid engine idling.'},
+    {emoji:'🧼', title:'Food safety', reply:'Each item includes ingredient and allergen labels; packaging is sealed and work surfaces are kept clean in line with cottage‑food guidance.'},
+    {emoji:'🪧', title:'Signage', reply:'Only a small removable tabletop sign is displayed during pickup windows; nothing permanent is placed outside.'},
+    {emoji:'♻️', title:'Waste & litter', reply:'We use minimal, recyclable packaging and provide a small bin at the pickup spot. Returning clean containers is encouraged for repeat customers.'},
+    {emoji:'👀', title:'Visibility/queuing', reply:'Pre‑order only with scheduled time slots. Arrivals are staggered, and we encourage text‑on‑arrival to prevent visible queues.'}
+  ];
+
+  const selected = (window.__GG_OB_SELECTED__ ? window.__GG_OB_SELECTED__ : new Set());
+  window.__GG_OB_SELECTED__ = selected;
+
+  function ensureObjections(){
+    const wrap = document.getElementById('ggObjections');
+    if (!wrap || wrap.children.length) return;
+    LIB.forEach((it, i) => {
+      const el = document.createElement('div');
+      el.className = 'obj';
+      el.innerHTML = ''
+        + '<div class="title"><div class="emoji">'+it.emoji+'</div><h4>'+it.title+'</h4></div>'
+        + '<div class="quick muted" style="margin-top:4px">Click to expand</div>'
+        + '<div class="expand" style="display:none">'
+        +   '<div style="font-size:13px; margin:8px 0">'+it.reply+'</div>'
+        +   '<div style="display:flex; gap:8px; flex-wrap:wrap">'
+        +     '<button class="btn btn-secondary btn-insert">Insert to letter</button>'
+        +     '<button class="btn btn-ghost btn-select">Select</button>'
+        +     '<button class="btn btn-ghost btn-copy">Copy reply</button>'
+        +   '</div>'
+        + '</div>';
+      el.addEventListener('click', (e) => {
+        if (e.target.closest && e.target.closest('.btn')) return;
+        el.classList.toggle('active');
+        el.querySelector('.expand').style.display = el.classList.contains('active') ? 'block' : 'none';
+      });
+      el.querySelector('.btn-insert').addEventListener('click', (e) => {
+        e.stopPropagation();
+        insertToLetter(it.reply + "
+
+");
+      });
+      el.querySelector('.btn-select').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selected.has(i)) selected.delete(i); else selected.add(i);
+        e.target.textContent = selected.has(i) ? 'Selected ✓' : 'Select';
+      });
+      el.querySelector('.btn-copy').addEventListener('click', (e) => {
+        e.stopPropagation();
+        try{ navigator.clipboard.writeText(it.reply); }catch(err){}
+        e.target.textContent = 'Copied!'; setTimeout(()=> e.target.textContent='Copy reply', 900);
+      });
+      wrap.appendChild(el);
+    });
+
+    const btn = document.getElementById('gg-insert-selected');
+    if (btn && !btn.__gg_hooked){
+      btn.addEventListener('click', () => {
+        if (!selected.size) return;
+        const text = Array.from(selected).sort().map(i => '- ' + LIB[i].title + ': ' + LIB[i].reply).join('
+
+') + '
+
+';
+        insertToLetter(text);
+      });
+      btn.__gg_hooked = true;
+    }
+  }
+
+  function insertToLetter(t){
+    const ta = document.getElementById('hoa-letter-output');
+    if (!ta) return;
+    const s = ta.selectionStart || ta.value.length, e = ta.selectionEnd || ta.value.length;
+    ta.value = ta.value.slice(0,s) + t + ta.value.slice(e);
+    ta.focus();
+  }
+
+  // --- SMART ONLY: enhanced paraphrase/expansion (no API) ---
+
+  // Cheap keyword → concept mapper to avoid copying verbatim brief
+  const MAP = {
+    traffic: ['traffic','cars','parking','driveway','congestion','vehicle','park'],
+    noise: ['noise','loud','quiet','sound','music','speaker','amplified'],
+    signage: ['signage','sign','poster','banner'],
+    queue: ['queue','line','lining','waiting','crowd','visible'],
+    safety: ['safety','allergen','label','hygiene','clean','sealed','packaging','food'],
+    schedule: ['schedule','window','stagger','slot','pickup','time','hour','evening','daytime']
+  };
+
+  function extractConcepts(brief){
+    const b = (brief||'').toLowerCase();
+    const found = new Set();
+    Object.keys(MAP).forEach(k => {
+      if (MAP[k].some(word => b.includes(word))) found.add(k);
+    });
+    return Array.from(found);
+  }
+
+  // Small phrase bank for rephrasing
+  const BANK = {
+    intro: [
+      b => `I am reaching out to confirm that our home‑based pickups stay neighbor‑friendly and within community guidelines.`,
+      b => `I’m writing to outline a low‑impact pickup plan designed to be considerate of neighbors.`,
+      b => `I’d like to share how we handle pre‑order pickups in a way that remains quiet and unobtrusive.`
+    ],
+    traffic: [
+      `Pickups are short and staggered, which limits overlap and reduces curbside activity.`,
+      `We encourage walk‑ups and discourage idling or blocking driveways.`
+    ],
+    noise: [
+      `No amplified sound or outdoor cooking; we keep voices low and engines off.`,
+      `Pickups occur during reasonable hours to minimize disturbance.`
+    ],
+    signage: [
+      `Only a small, removable tabletop sign is used during pickup windows—nothing permanent outdoors.`
+    ],
+    queue: [
+      `Scheduling in time slots avoids visible lines; arrivals are spaced out to prevent queues.`
+    ],
+    safety: [
+      `Items include ingredient and allergen labels and are sealed; prep follows cottage‑food hygiene.`
+    ],
+    schedule: [
+      p => p.win ? `Pickups are scheduled for ${p.win}.` : `Pickups occur in short, pre‑scheduled windows for pre‑orders only.`
+    ],
+    community: [
+      `We’re happy to incorporate any guidance from the board and adjust as needed.`
+    ]
+  };
+
+  function collectPlan(){
+    const shop = (document.getElementById('shopName') && document.getElementById('shopName').value.trim()) || 'our shop';
+    const owner = (document.getElementById('name') && document.getElementById('name').value.trim()) || 'Owner';
+    const hoaName = (document.getElementById('hoaName') && document.getElementById('hoaName').value.trim()) || '';
+    const meeting = (document.getElementById('hoaMeeting') && document.getElementById('hoaMeeting').value.trim()) || '';
+    const win = (document.getElementById('signWindow') && document.getElementById('signWindow').value.trim()) || '';
+    const contact = (document.getElementById('signContact') && document.getElementById('signContact').value.trim()) || '';
+    // Selected objections → text
+    const sel = Array.from(selected).sort();
+    const selText = sel.map(i => LIB[i]?.reply).filter(Boolean);
+    // Compliance checklist (if present)
+    let tiles = []; const ul = document.getElementById('hoa-checklist');
+    if (ul){ tiles = Array.from(ul.querySelectorAll('li')).map(li => li.textContent.trim()); }
+    return { shop, owner, hoaName, meeting, win, contact, selText, tiles };
+  }
+
+  function val(id){ const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function getTone(){ return val('hoa-ai-tone') || 'neutral'; }
+  function getLength(){ return val('hoa-ai-length') || 'medium'; }
+  function getStructure(){ return val('hoa-ai-structure') || 'paragraphs'; }
+
+  function choose(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function smartTemplate(brief){
+    const p = collectPlan();
+    const tone = getTone(), length = getLength(), structure = getStructure();
+    const greet = p.hoaName ? `Dear ${p.hoaName} Board,` : `Dear HOA Board,`;
+
+    // Derive themes from brief without copying text
+    const concepts = extractConcepts(brief);
+    // Compose intro from bank, never echoing brief verbatim
+    const intro = choose(BANK.intro);
+
+    // Compliance line
+    const compliance = p.tiles.length
+      ? `Compliance: ${p.tiles.join(', ')}.`
+      : `Compliance: ingredient/allergen labels, sealed packaging, quiet hours respected, removable tabletop sign only.`;
+
+    // Build body bullets from: schedule + selected objections + concepts
+    const parts = [];
+    // schedule
+    const schedLine = choose(BANK.schedule)(p);
+    if (schedLine) parts.push(schedLine);
+    // selected objections take priority
+    if (p.selText.length){
+      parts.push(...p.selText.slice(0,3));
+    }
+    // add concept‑driven lines without duplicates
+    const conceptMap = {traffic:'traffic',noise:'noise',signage:'signage',queue:'queue',safety:'safety'};
+    Object.keys(conceptMap).forEach(key => {
+      if (concepts.includes(key)){
+        const bankLines = BANK[key];
+        const line = typeof bankLines[0] === 'function' ? bankLines[0](p) : bankLines[ Math.floor(Math.random()*bankLines.length) ];
+        if (line && !parts.some(x => x===line)) parts.push(line);
+      }
+    });
+    // Always end with community line
+    parts.push(choose(BANK.community));
+
+    // Tone tweaks
+    function tonefy(s){
+      if (tone==='warm') return s.replace(/^I am|^I’m/, 'Hi — I’m').replace('Dear HOA Board,','Hello HOA Board,');
+      if (tone==='formal') return s.replace(/I’m/g,'I am');
+      return s;
+    }
+
+    // Length → number of details
+    const detailCount = (length==='short') ? 2 : (length==='medium') ? 4 : 6;
+    const details = parts.slice(0, detailCount);
+
+    // Structure
+    let bodyBlock = '';
+    if (structure==='bullets'){
+      bodyBlock = 'Highlights:
+- ' + details.join('
+- ');
+    } else {
+      // Make 1–3 paragraphs based on length
+      const chunk = (arr, n) => arr.reduce((a,_,i)=> (i%n? a[a.length-1].push(arr[i]) : a.push([arr[i]]), a), []);
+      const paraCount = (length==='short')?1:(length==='medium')?2:3;
+      const groups = chunk(details, Math.ceil(details.length/paraCount));
+      bodyBlock = groups.map(g => g.join(' ')).join('
+
+');
+    }
+
+    const closing = (tone==='formal') ? 'Sincerely,' : (tone==='warm') ? 'Thanks so much,' : 'Thank you,';
+    const meetingLine = p.meeting ? `If helpful, I can attend the next meeting on ${p.meeting} to answer questions.` : '';
+
+    const text = [
+      greet,
+      '',
+      tonefy(intro(brief)),
+      '',
+      compliance + ' ' + bodyBlock,
+      '',
+      meetingLine,
+      meetingLine ? '' : '',
+      closing,
+      p.owner
+    ].filter(Boolean).join('
+');
+
+    return text;
+  }
+
+  // Expose for the safety hook button already on page
+  window.smartTemplate = smartTemplate;
+
+  function ready(fn){ if (document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+  ready(function(){
+    ensureObjections();
+  });
+})();
+</script>
+
+
+</section>
+<script>
+// Global step navigation & page map highlighting (non-invasive)
+(function(){
+  function stepNumberFromId(id){
+    var m = /step-(\d+)/.exec(id||"");
+    return m ? parseInt(m[1],10) : null;
+  }
+  function getSections(){
+    return Array.prototype.slice.call(document.querySelectorAll('section[id^="step-"]'));
+  }
+  function showStep(n){
+    window.showStep = showStep;
+    var secs = getSections();
+    secs.forEach(function(s){
+      var sn = stepNumberFromId(s.id);
+      if (sn === n){ s.style.display = ''; }
+      else { s.style.display = 'none'; }
+    });
+    updatePills(n);
+    // Scroll to top
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  function visibleStep(){
+    var secs = getSections();
+    for (var i=0;i<secs.length;i++){
+      var s = secs[i];
+      if (s.style.display !== 'none') return stepNumberFromId(s.id);
+      // fallback: if style not set, check if not hidden via offsetParent
+      if (!s.style.display && s.offsetParent !== null) return stepNumberFromId(s.id);
+    }
+    return 1;
+  }
+  function updatePills(n){
+    var pills = document.querySelectorAll('.flow .step-pill');
+    pills.forEach(function(p, idx){
+      p.classList.remove('active');
+      var dot = p.querySelector('.step-dot');
+      var num = dot ? parseInt(dot.textContent,10) : (idx+1);
+      if (num === n){ p.classList.add('active'); }
+    });
+  }
+  // Clickable pills
+  document.querySelectorAll('.flow .step-pill').forEach(function(p){
+    p.addEventListener('click', function(){
+      var dot = p.querySelector('.step-dot');
+      var num = dot ? parseInt(dot.textContent,10) : null;
+      if (num) showStep(num);
+    });
+  });
+  // Step3 Continue button -> Step4
+  var c = document.getElementById('step3-continue');
+  if (c){ c.addEventListener('click', function(){ showStep(4); }); }
+
+  // Hook "Save & Continue" buttons (Steps 1 & 2) without changing their code
+  document.addEventListener('click', function(ev){
+    var t = ev.target;
+    if (!(t instanceof HTMLElement)) return;
+    if (t.tagName === 'BUTTON' && /save\s*&\s*continue/i.test(t.textContent||'')){
+      // find containing step
+      var sec = t.closest('section[id^="step-"]');
+      var sn = sec ? stepNumberFromId(sec.id) : null;
+      if (sn){ setTimeout(function(){ showStep(sn+1); }, 0); }
+    }
+  }, true);
+
+  // On load, sync pills to currently visible step
+  updatePills(visibleStep());
+})();
+</script>
+<script>
+// Step 4 behaviors (redesigned, same language as Step 3)
+(function(){
+  function getShopName(){
+    var el = document.getElementById('shopName');
+    return el && el.value ? el.value.trim() : 'Your Shop';
+  }
+  function listTopItem(){
+    var arr = (window.__gg_step3_items__||[]);
+    if (!arr.length) return null;
+    var best = null;
+    arr.forEach(function(it){
+      var price=parseFloat(it.price||'NaN'), cost=parseFloat(it.cost||'NaN');
+      var m=(isFinite(price)&&price>0&&isFinite(cost))? (price-cost)/price : 0;
+      if (best==null || m>best.m){ best={name:(it.name||'Product'), m:m}; }
+    });
+    return best ? best.name : (arr[0].name || 'Product');
+  }
+
+  // Objection quick responses (chips)
+  var RESPONSES = {
+    "home-business": "We're operating as a small cottage food business with no storefront and minimal foot traffic. Sales are by pre-order and pickup windows are scheduled to avoid congestion.",
+    "traffic": "We limit pickup windows and encourage staggered pickup times. Most orders are local and quick; we also offer delivery to reduce driveway traffic.",
+    "signage": "We do not use permanent signage. If needed, we use a small removable sign only during pickup windows, compliant with HOA guidance.",
+    "food-safety": "All items are labeled with ingredients and allergens. We follow Texas cottage food labeling and home-kitchen best practices.",
+    "noise": "Preparation is indoors during standard hours. No amplified sound or outdoor activity is involved."
+  };
+  var chipWrap = document.getElementById('hoa-objection-chips');
+  var respOut = document.getElementById('hoa-quick-responses');
+  if (chipWrap && respOut){
+    chipWrap.querySelectorAll('.chip').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        btn.classList.toggle('active');
+        var active = Array.prototype.slice.call(chipWrap.querySelectorAll('.chip.active'))
+          .map(function(b){ return b.dataset.obj; });
+        var lines = active.map(function(k){ return '<li>'+ RESPONSES[k] +'</li>'; });
+        if (!lines.length){ respOut.innerHTML = '<em>Select objections to see suggested responses.</em>'; }
+        else { respOut.innerHTML = '<ul style="margin:.3rem 0 0 1.1rem">'+ lines.join('') +'</ul>'; }
+      });
+    });
+    respOut.innerHTML = '<em>Select objections to see suggested responses.</em>';
+  }
+
+  // Checklist toggle
+  var list = document.getElementById('hoa-checklist');
+  if (list){
+    list.querySelectorAll('li').forEach(function(li){
+      li.addEventListener('click', function(){
+        li.classList.toggle('active');
+        var box = li.querySelector('.box');
+        if (box){ box.textContent = li.classList.contains('active') ? '✅' : '⬜'; }
+      });
+    });
+  }
+
+  // Letter generator
+  var genBtn = document.getElementById('hoa-generate-letter');
+  var copyBtn = document.getElementById('hoa-copy-letter');
+  var out = document.getElementById('hoa-letter-output');
+  function buildLetter(){
+    var shop = getShopName();
+    var hoa = (document.getElementById('hoaName')||{}).value || 'HOA Board';
+    var contact = (document.getElementById('hoaContact')||{}).value || '';
+    var link = (document.getElementById('hoaRulesLink')||{}).value || '';
+    var meeting = (document.getElementById('hoaMeeting')||{}).value || '';
+    var notes = (document.getElementById('hoaSituation')||{}).value || '';
+    var heroItem = listTopItem();
+
+    var greet = 'Dear ' + hoa + (contact? (' ('+contact+')') : '') + ',';
+    var body = [
+      "My name is the owner of " + shop + ". We operate a small, home‑based cottage food business in compliance with Texas guidelines.",
+      (heroItem? ("Our most popular item is “"+heroItem+"”, and all items are clearly labeled with ingredients and allergens.") : "All items are clearly labeled with ingredients and allergens."),
+      (meeting? ("We’d appreciate a brief discussion at " + meeting + " to align on best practices.") : "We’d appreciate a brief discussion to align on best practices."),
+      (link? ("We reviewed the posted rules ("+link+"). ") : ""),
+      (notes? notes : "")
+    ].join(" ");
+
+    var traffic = "To minimize traffic, we schedule short pickup windows and encourage staggered times. We can also offer delivery to reduce driveway visits.";
+    var signage = "We do not use permanent signage; any temporary sign is removed immediately after pickup.";
+    var close = "Thank you for your time and partnership in keeping our neighborhood running smoothly. We’re happy to adjust any details to fit HOA expectations.\\n\\nSincerely,\\n" + shop;
+
+    return [greet, "", body, traffic, signage, "", close].join("\\n");
+  }
+  if (genBtn && out && copyBtn){
+    genBtn.addEventListener('click', function(){
+      out.textContent = buildLetter();
+      copyBtn.disabled = false;
+    });
+    copyBtn.addEventListener('click', function(){
+      var txt = out.textContent || "";
+      navigator.clipboard.writeText(txt).then(function(){
+        copyBtn.textContent = 'Copied!';
+        setTimeout(function(){ copyBtn.textContent = 'Copy'; }, 1200);
+      });
+    });
+  }
+
+  // Navigation
+  var back = document.getElementById('step4-back');
+  if (back){ back.addEventListener('click', function(){ if (window.showStep) window.showStep(3); }); }
+  var fin = document.getElementById('step4-finish');
+  if (fin){ fin.addEventListener('click', function(){
+    // Store completion status
+    localStorage.setItem('gg_onboarding_complete', 'true');
+    window.location.href = 'FinalPage.html';
+  }); }
+})();
+</script>
+<script>
+// Safety hook: ensure Smart Draft button always works
+(function(){
+  if (window.__GG_SMART_DRAFT_HOOKED__) return;
+  window.__GG_SMART_DRAFT_HOOKED__ = true;
+  function ensureSmartTemplate(){
+    try { return typeof smartTemplate === 'function'; } catch(e){ return false; }
+  }
+  function fallbackSmart(brief){
+    // Minimal fallback if smartTemplate is unavailable
+    var owner = (document.getElementById('name') && document.getElementById('name').value.trim()) || 'Owner';
+    var shop = (document.getElementById('shopName') && document.getElementById('shopName').value.trim()) || 'our shop';
+    var greet = 'Dear HOA Board,';
+    var body = brief && brief.trim() ? brief.trim() : ('I’m ' + owner + ' and I run ' + shop + ' as a home‑based cottage food business. We use short pickup windows and keep things quiet and tidy.');
+    return greet + '
+
+' + body + '
+
+Thank you,
+' + owner;
+  }
+  function draftNow(){
+    var briefEl = document.getElementById('hoa-brief-input');
+    var brief = briefEl ? briefEl.value : '';
+    var text = ensureSmartTemplate() ? smartTemplate(brief) : fallbackSmart(brief);
+    var ta = document.getElementById('hoa-letter-output');
+    if (ta){ ta.value = text; ta.focus(); }
+  }
+  function hook(){
+    var btn = document.getElementById('hoa-ai-draft');
+    if (btn && !btn.__gg_hooked){ btn.addEventListener('click', draftNow); btn.__gg_hooked = true; }
+  }
+  if (document.readyState !== 'loading') hook();
+  else document.addEventListener('DOMContentLoaded', hook);
+})();
+</script>
+
+
+
+
+<!-- GG Step 4: objections + refs + auto-citations + highlight + single insert (injected) -->
+<script>
+(function(){
+  if (window.__GG_STEP4_ENGINE__) return;
+  window.__GG_STEP4_ENGINE__ = true;
+
+  const LIB = [
+    { emoji:'🚗', title:'Traffic & parking',
+      reply:'We use short pickup windows and limit simultaneous pickups. Many customers are nearby and walk; we also discourage idling and remind drivers not to block driveways.',
+      refs:[
+        {key:'traffic-windows', label:'Pickup windows / staggering', desc:'Short, pre-set pickup windows limit overlapping vehicles and queuing on streets.'},
+        {key:'no-blocking', label:'No blocking of driveways/sidewalks', desc:'Vehicles must not obstruct driveways, sidewalks, fire lanes, mailboxes, or hydrant access.'},
+        {key:'no-idling', label:'No idling policy', desc:'Engines should be turned off during pickup; prolonged idling is discouraged to reduce noise and emissions.'}
+      ]},
+    { emoji:'🔇', title:'Noise',
+      reply:'No outdoor cooking or amplified sound; pickups occur during reasonable hours. We ask customers to keep voices low and avoid engine idling.',
+      refs:[
+        {key:'quiet-hours', label:'Quiet hours / nuisance', desc:'Many CC&Rs define quiet hours (e.g., 10pm–7am). No customer activity or loading should occur during these times.'},
+        {key:'no-amplified', label:'No amplified sound outdoors', desc:'Outdoor amplified music, PA systems, or loud equipment are not permitted during operations.'}
+      ]},
+    { emoji:'🧼', title:'Food safety',
+      reply:'Each item includes ingredient and allergen labels; packaging is sealed and work surfaces are kept clean in line with cottage-food guidance.',
+      refs:[
+        {key:'labeling', label:'Ingredient & allergen labeling', desc:'Product labels list the business name, address or ID, product name, and major allergens, plus the required non-inspection statement.'},
+        {key:'sanitation', label:'Sanitation / clean surfaces', desc:'Preparation areas are kept clean; handwashing and surface sanitation occur before and after production. Items must be packaged to prevent contamination.'}
+      ]},
+    { emoji:'🪧', title:'Signage',
+      reply:'Only a small removable tabletop sign is displayed during pickup windows; nothing permanent is placed outside.',
+      refs:[
+        {key:'temporary-sign', label:'Temporary, removable signs only', desc:'Only small, non-permanent signs may be displayed during pickup windows and must be removed afterward (or by day’s end).'},
+        {key:'no-permanent', label:'No permanent exterior signage', desc:'Permanent exterior signage is not installed; exterior appearance remains residential.'}
+      ]},
+    { emoji:'♻️', title:'Waste & litter',
+      reply:'We use minimal, recyclable packaging and provide a small bin at the pickup spot. We clear any litter immediately after pickups.',
+      refs:[
+        {key:'no-litter', label:'No litter policy', desc:'The pickup area must be kept clean and free of litter during and after activity.'},
+        {key:'packaging', label:'Recyclable/minimal packaging', desc:'Packaging is right-sized and closed to prevent contamination; recyclable where feasible.'}
+      ]},
+    { emoji:'👥', title:'Visitors & activity',
+      reply:'Pickups are by appointment, brief, and limited per day to keep activity low and neighborhood-friendly.',
+      refs:[
+        {key:'low-activity', label:'Limited daily activity', desc:'Traffic generated by any home occupation should resemble typical residential use.'},
+        {key:'by-appointment', label:'By-appointment pickups', desc:'Pickups are scheduled and staggered to avoid clustering and on-street queuing.'}
+      ]}
+  ];
+
+  const CITATION_DEFAULTS = {
+    "no-blocking": { section: "Meadows-Ferndale HOA Rules §4 (Parking) — Sidewalks must not be blocked", url: "https://www.meadows-ferndale-hoa.org/wp-content/uploads/200127.02-MFHOA-RulesRegs.pdf" },
+    "no-idling": { section: "Austin City Code §6-1-51 — Idling Prohibited (5-minute limit)", url: "https://www.austintexas.gov/edims/document.cfm?id=114260" },
+    "traffic-windows": { section: "PebbleCreek HOA Rules §7 — Obey parking/traffic controls; minimize on-street impacts", url: "https://www.pebblecreekhoa.org/documents/31450/107157/Rules" },
+    "quiet-hours": { section: "BHHA Rules — Quiet hours 10 pm–7 am", url: "https://www.bhha.org/images/documents/CommRule24Clean022424.pdf" },
+    "no-amplified": { section: "Canyon Lake POA Rules CG.4.2 — No amplified speakers", url: "https://www.thecanyonlakelodge.com/documents/10184/14374/Canyon-Lake-POA-Rules-and-Regulations-Version-54_202106211446174101.pdf" },
+    "labeling": { section: "Texas DSHS — Cottage Food: Labeling requirements", url: "https://www.dshs.texas.gov/retail-food-establishments/texas-cottage-food-production" },
+    "sanitation": { section: "Austin Public Health — Cottage Food Guidance: Package to prevent contamination", url: "https://www.austintexas.gov/sites/default/files/files/Health/Environmental/RevisedSite/cottage_food_guidance_en.pdf" },
+    "temporary-sign": { section: "Power Ranch Sign Policy §3 — Temporary signs only on day of event", url: "https://mypowerranch.com/DocumentCenter/View/222/Sign-Policy-PDF" },
+    "no-permanent": { section: "Newport Coast CC&Rs Art. VI §6.02 — Signs regulated", url: "https://www.nbaor.com/wp-content/uploads/2012/10/newport-coast-community-association-sign-ordinance.pdf" },
+    "no-litter": { section: "Columbia HOA Rules — Residents must remove litter", url: "https://www.harborbay.org/wp-content/uploads/2018/07/COL-Rules-and-Regulations-2018-updated.pdf" },
+    "low-activity": { section: "HROA Handbook — Home occupations: traffic comparable to residential", url: "https://hroa.us/sites/default/files/2020-08/2020%20Membership%20Handbook%20-%20Rules%20and%20Regulations%20Final.pdf" },
+    "by-appointment": { section: "Portola CC Rules §B.11 — No nuisance; activity not visible", url: "https://portolacc.com/wp-content/uploads/2016/12/Rules-and-Regulations.Final_.062116.pdf" }
+  };
+
+  function qs(sel, root){ return (root||document).querySelector(sel); }
+  function qsa(sel, root){ return Array.from((root||document).querySelectorAll(sel)); }
+  function byId(id){ return document.getElementById(id); }
+  function val(id, fallback){ const el = byId(id); return (el && el.value ? el.value.trim() : (fallback||'')); }
+  function labelFor(key){ for (const o of LIB){ for (const r of (o.refs||[])){ if (r.key===key) return r.label || key; } } return key; }
+  function descFor(key){ for (const o of LIB){ for (const r of (o.refs||[])){ if (r.key===key) return r.desc || ''; } } return ''; }
+  function citationFor(key){ return (citations[key] || CITATION_DEFAULTS[key] || { section:'', url:'' }); }
+
+  // Mounts from existing page
+  const listEl = byId('ggObjections');
+  const out = byId('hoa-letter-output');
+  const genBtn = byId('hoa-generate-letter');
+
+  if(!listEl || !out || !genBtn){
+    console.warn('[GG Step 4] Missing required elements. Expected #ggObjections, #hoa-letter-output, #hoa-generate-letter.');
+    return;
+  }
+
+  // Selected & citations
+  const selected = new Set();
+  const selectedRefs = new Set();
+  const citations = {}; // user overrides
+
+  // Render Objections into existing #ggObjections (non-destructive for surrounding layout)
+  function renderObjections(){
+    listEl.innerHTML = '';
+    LIB.forEach(function(o, idx){
+      const el = document.createElement('div');
+      el.className = 'obj';
+      el.setAttribute('data-idx', idx);
+      el.innerHTML = `
+        <div class="title">
+          <div class="emoji">${o.emoji}</div>
+          <h4>${o.title}</h4>
+        </div>
+        <div class="quick">${o.reply}</div>
+        <div class="expand">
+          <div class="muted" style="margin:6px 0 4px 0">Reference tags:</div>
+          <div class="diet-chips">
+            ${(o.refs||[]).map(r => `<span class="chip" title="${(r.desc||'').replace(/"/g,'&quot;')}" data-ref="${r.key}" data-idx="${idx}">${r.label}</span>`).join('')}
+          </div>
+        </div>`;
+      el.addEventListener('click', function(ev){
+        if(!(ev.target && ev.target.matches('.chip'))){
+          el.classList.toggle('active');
+        }
+      });
+      listEl.appendChild(el);
+    });
+  }
+
+  // Inject refs panel just under the list
+  function ensureRefBox(){
+    let refBox = byId('ggRefBox');
+    if(!refBox){
+      refBox = document.createElement('div');
+      refBox.id = 'ggRefBox';
+      refBox.className = 'gg-refbox';
+      refBox.innerHTML = `
+        <h4>HOA Rule References</h4>
+        <ul class="gg-reflist" id="ggRefs"></ul>
+        <div class="gg-refnote">
+          These examples are auto-cited from public sources and may differ from your HOA. Click “Edit” on any tag to override with your exact clause.
+        </div>`;
+      listEl.parentElement.appendChild(refBox);
+    }
+    return refBox.querySelector('#ggRefs');
+  }
+
+  const refsList = ensureRefBox();
+
+  // Toggle chips + highlight card
+  listEl.addEventListener('click', function(e){
+    const chip = e.target.closest('.chip');
+    if(chip){
+      const k = chip.getAttribute('data-ref');
+      chip.classList.toggle('active');
+      const card = chip.closest('.obj'); if(card) card.classList.add('active');
+      if(selectedRefs.has(k)) selectedRefs.delete(k); else selectedRefs.add(k);
+      const idx = parseInt(chip.getAttribute('data-idx'),10);
+      const title = (LIB[idx]||{}).title || '';
+      if(title) selected.add(title);
+      renderRefs();
+      return;
+    }
+    const card = e.target.closest('.obj');
+    if(card){
+      const idx = parseInt(card.getAttribute('data-idx'),10);
+      const title = (LIB[idx]||{}).title || '';
+      if(card.classList.contains('active')) selected.add(title); else selected.delete(title);
+      renderRefs();
+    }
+  });
+
+  // Edit citation
+  function editCitation(key){
+    const current = citationFor(key);
+    const section = prompt('Enter clause/section (e.g., "CC&Rs §7.3 Quiet Hours"):', current.section || '');
+    if (section===null) return;
+    let link = prompt('Enter a direct URL for this clause (or leave blank to use the Rules link):', current.url || val('hoaRulesLink',''));
+    if (link===null) return;
+    citations[key] = { section: (section||'').trim(), url: (link||'').trim() };
+    renderRefs();
+  }
+
+  function renderRefs(){
+    const rows = [];
+    selectedRefs.forEach(function(key){
+      const label = labelFor(key);
+      const desc = descFor(key);
+      const c = citationFor(key);
+      const displayURL = c.url || val('hoaRulesLink','');
+      const srcText = (c.section ? c.section : 'Add clause/section');
+      const urlFrag = displayURL ? ` <a href="${displayURL}" target="_blank" rel="noopener">link</a>` : '';
+      rows.push(`<li>
+        <div>
+          <strong>${label}</strong>
+          <div class="muted">${desc}</div>
+          <div class="muted">Source: ${srcText}${urlFrag}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="gg-refchip gg-edit" data-edit="${key}" title="Add/edit citation">Edit</button>
+          <span class="gg-refchip">Selected</span>
+        </div>
+      </li>`);
+    });
+    if(rows.length===0){
+      refsList.innerHTML = `<li class="muted" style="border:1px dashed #e6ebf2;border-radius:10px;padding:6px 8px;background:#fff">Select reference tags above to include a “References” section in your letter.</li>`;
+      return;
+    }
+    refsList.innerHTML = rows.join('');
+  }
+
+  refsList.addEventListener('click', function(e){
+    const btn = e.target.closest('button.gg-edit');
+    if(!btn) return;
+    const key = btn.getAttribute('data-edit');
+    editCitation(key);
+  });
+
+  // Build letter with replies + references
+  function listTopItem(){
+    try{
+      const st = JSON.parse(localStorage.getItem('gg_onboard_seller')||'{}');
+      const items = st.items||[];
+      if(!items.length) return '';
+      return (items[0].name||'').trim();
+    }catch(e){ return ''; }
+  }
+
+  function buildLetter(){
+    const shop = val('shopName','our shop');
+    const hoa = val('hoaName','HOA Board');
+    const contact = val('hoaContact','');
+    const link = val('hoaRulesLink','');
+    const meeting = val('hoaMeeting','');
+    const heroItem = listTopItem();
+
+    const replyBlocks = [];
+    selected.forEach(function(title){
+      const entry = LIB.find(x=>x.title===title);
+      if(entry && entry.reply) replyBlocks.push('• ' + entry.reply);
+    });
+
+    const refLines = [];
+    selectedRefs.forEach(function(key){
+      const label = labelFor(key);
+      const desc = descFor(key);
+      const c = citationFor(key);
+      const url = (c.url || link);
+      const bits = [];
+      if (c.section) bits.push(c.section);
+      if (url) bits.push('see: ' + url);
+      const sourceText = bits.length ? ' — source: ' + bits.join('; ') : (url ? ' — see HOA rules: ' + url : '');
+      refLines.push('- ' + label + ': ' + desc + sourceText);
+    });
+
+    const greet = 'Dear ' + hoa + (contact ? (' ('+contact+')') : '') + ',';
+    const intro = 'I’m the owner of ' + shop + '. We operate a small, home-based cottage food setup in compliance with local guidelines.'
+      + (heroItem ? (' Our most popular item is “' + heroItem + '”.') : '')
+      + (meeting ? (' We’d appreciate a brief discussion at ' + meeting + ' to align on best practices.') : '')
+      + (link ? (' We have reviewed the posted rules (' + link + ').') : '');
+
+    const replies = replyBlocks.length ? ('\n\nHow we’ll address common concerns:\n' + replyBlocks.join('\n')) : '';
+    const references = (refLines.length || link) ? ('\n\nReferences:\n' + (refLines.length ? refLines.join('\n') : ('- See HOA rules: ' + link))) : '';
+
+    const close = '\n\nThank you for your time and partnership in keeping the neighborhood running smoothly.\n\nSincerely,\n' + shop;
+    return [greet, '', intro, replies, references, close].join('\n');
+  }
+
+  // Wire Generate button
+  genBtn.addEventListener('click', function(){
+    const text = buildLetter();
+    if(out.tagName === 'TEXTAREA'){ out.value = text; out.focus(); }
+    else { out.textContent = text; }
+    const copyBtn = byId('hoa-copy-letter'); if(copyBtn) copyBtn.disabled = false;
+  }, true);
+
+  // Ensure a single Insert button (create if missing; remove duplicates)
+  function ensureSingleInsert(){
+    qsa('#hoa-insert-replies').forEach((btn, i) => { if(i>0) btn.remove(); });
+    let insertBtn = byId('hoa-insert-replies');
+    if(!insertBtn){
+      const anchor = genBtn;
+      const parent = anchor.parentElement || anchor.closest('div') || document.body;
+      insertBtn = document.createElement('button');
+      insertBtn.id = 'hoa-insert-replies';
+      insertBtn.textContent = 'Insert selected replies';
+      if(anchor.nextSibling){ parent.insertBefore(insertBtn, anchor.nextSibling); } else { parent.appendChild(insertBtn); }
+    }
+    insertBtn.onclick = function(){
+      const replies = [];
+      selected.forEach(function(title){
+        const entry = LIB.find(x=>x.title===title);
+        if(entry && entry.reply) replies.push('• ' + entry.reply);
+      });
+      if(!replies.length){ alert('Select one or more objections (click a card and/or toggle a tag) to insert replies.'); return; }
+      const current = out.tagName==='TEXTAREA' ? out.value : out.textContent;
+      const block = (current && !current.endsWith('\n') ? '\n' : '') + 'How we’ll address common concerns:\n' + replies.join('\n') + '\n';
+      if(out.tagName==='TEXTAREA'){
+        const start = out.selectionStart, end = out.selectionEnd;
+        const before = out.value.slice(0, start), after = out.value.slice(end);
+        out.value = before + block + after;
+        const pos = (before + block).length; out.setSelectionRange(pos, pos); out.focus();
+      }else{
+        out.textContent = current + block;
+      }
+      const copyBtn = byId('hoa-copy-letter'); if(copyBtn) copyBtn.disabled = false;
+    };
+  }
+
+  // Add highlight when clicking a chip (keeps card active)
+  document.addEventListener('click', function(e){
+    const chip = e.target.closest('.chip');
+    if(chip){ const card = chip.closest('.obj'); if(card) card.classList.add('active'); }
+  }, true);
+
+  // Boot
+  renderObjections();
+  ensureSingleInsert();
+  // Initial helper in refs
+  const ggRefs = byId('ggRefs'); if(ggRefs){ ggRefs.innerHTML = `<li class="muted" style="border:1px dashed #e6ebf2;border-radius:10px;padding:6px 8px;background:#fff">Select reference tags above to include a “References” section in your letter.</li>`; }
+})();
+</script>
+</body></html>
